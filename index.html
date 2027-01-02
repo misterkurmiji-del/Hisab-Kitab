@@ -239,7 +239,7 @@ img{max-width:100%}
   <div class="col">
     <header class="top">
       <div class="brand"><span class="logo"></span><span class="bt">Hisab Kitab<small>Khata &amp; Ledger</small></span></div>
-      <div class="topbtns"><button class="iconbtn" data-act="lockNow" aria-label="Abhi lock karein" id="topLock" hidden></button><button class="iconbtn" data-act="data" aria-label="Settings aur Backup" id="topData"></button></div>
+      <div class="topbtns"><button class="iconbtn" data-act="lockNow" aria-label="Logout" id="topLock" hidden></button><button class="iconbtn" data-act="data" aria-label="Settings aur Backup" id="topData"></button></div>
     </header>
     <main id="main"></main>
   </div>
@@ -301,7 +301,6 @@ var localFound=false;
 function load(){
   var raw=null;
   try{raw=localStorage.getItem(KEY)}catch(e){}
-  try{var lr=localStorage.getItem(LKEY);if(lr)lock=JSON.parse(lr)}catch(e){}
   if(raw){
     try{var o=JSON.parse(raw);if(o&&Array.isArray(o.people)&&Array.isArray(o.entries)){db=o;localFound=true;return}}catch(e){}
     /* Stored data could not be read: keep a copy and never overwrite it with example data. */
@@ -374,154 +373,382 @@ function readImage(file,max,quality,square){
   });
 }
 
-/* ---------- sync (db capability) + password lock ---------- */
-var sync={on:false,db:null,assets:null};
-var lock=null,unlockedMem='',booting=true,wq=Promise.resolve(),lastFail=0;
-var LKEY='hisabkitab.lock';
-function imgSrc(v){return !v?'':(String(v).indexOf('data:')===0?v:'/_blob/'+v)}
-function okImg(v){return typeof v==='string'&&(v.indexOf('data:image/')===0||/^[0-9a-f]{32}$/.test(v))}
-function clean(o){var c=JSON.parse(JSON.stringify(o));delete c.demo;return c}
-function enq(fn){wq=wq.then(fn).catch(function(){var n=Date.now();if(n-lastFail>4000){lastFail=n;toast('Sync mein dikkat aayi. Data is device par save hai, thodi der baad dobara try karein.')}});return wq}
-function persist(kind,obj){save();if(sync.on){var c=clean(obj);enq(function(){return sync.db.doc(kind+'/'+c.id).set(c)})}}
-function removeDoc(kind,ids){save();if(sync.on)ids.forEach(function(id){enq(function(){return sync.db.doc(kind+'/'+id).delete()})})}
-function replaceAll(people,entries,demo){
-  var oldP=db.people.map(function(p){return p.id}),oldE=db.entries.map(function(e){return e.id});
-  db={people:people,entries:entries,demo:sync.on?false:demo};save();
-  if(!sync.on)return;
-  var np={},ne={};people.forEach(function(p){np[p.id]=1});entries.forEach(function(e){ne[e.id]=1});
-  oldE.forEach(function(id){if(!ne[id])enq(function(){return sync.db.doc('entries/'+id).delete()})});
-  oldP.forEach(function(id){if(!np[id])enq(function(){return sync.db.doc('people/'+id).delete()})});
-  people.forEach(function(p){var c=clean(p);enq(function(){return sync.db.doc('people/'+c.id).set(c)})});
-  entries.forEach(function(e){var c=clean(e);enq(function(){return sync.db.doc('entries/'+c.id).set(c)})});
+/* ---------- cloud account (Supabase) + sync ---------- */
+var SB_URL='https://ydhhqcywihttfdeivwsz.supabase.co';
+var SB_KEY='sb_publishable_iZrxl344EgUyhC1hzpIlsw_JsAipyh0';
+var sync={on:false};
+var booting=true,session=null,queue=[],authMode='login',authMsg='',recoveryTok=null;
+var syncSt={last:0,err:'',busy:false};
+function imgSrc(v){return !v?'':String(v)}
+function okImg(v){return typeof v==='string'&&v.indexOf('data:image/')===0}
+
+function sbFetch(path,opt){
+  opt=opt||{};
+  var h={apikey:SB_KEY,'Content-Type':'application/json'};
+  var oh=opt.headers||{};for(var k in oh)h[k]=oh[k];
+  return fetch(SB_URL+path,{method:opt.method||'GET',headers:h,body:opt.body!==undefined?JSON.stringify(opt.body):undefined}).then(function(r){
+    return r.text().then(function(t){
+      var j=null;try{j=t?JSON.parse(t):null}catch(e){}
+      if(!r.ok){
+        var er=new Error((j&&(j.msg||j.message||j.error_description||j.error))||('HTTP '+r.status));
+        er.status=r.status;er.code=j&&(j.error_code||j.code||j.error);throw er;
+      }
+      return j;
+    });
+  });
 }
-function finalizePhoto(val,blob){
-  if(blob&&sync.on&&sync.assets){
-    return sync.assets.upload(blob,{type:'image/jpeg'}).then(function(r){return r.id},function(){
-      toast('Photo upload nahi ho paayi.');
-      return val&&val.length>200000?'':val;
+function errMsg(e){
+  var m=String(e&&e.message||'');
+  if(!e||!e.status)return 'Internet nahi hai. Connection check karke dobara try karein.';
+  var c=e.code||'';
+  if(c==='invalid_credentials'||/invalid login/i.test(m))return 'Email ya password galat hai.';
+  if(c==='user_already_exists'||/already registered/i.test(m))return 'Ye email pehle se registered hai. Login karein.';
+  if(c==='weak_password')return 'Password kam se kam 6 akshar ka rakhein.';
+  if(c==='email_not_confirmed')return 'Email confirm nahi hua. Mail mein aaya link dabayein.';
+  if(e.status===429||/rate limit/i.test(m))return 'Bahut baar try kiya. Thodi der baad dobara karein.';
+  if(c==='signup_disabled')return 'Naye account banana abhi band hai.';
+  if(c==='validation_failed'||c==='email_address_invalid'||/invalid.*email|email.*invalid/i.test(m))return 'Sahi email likhein.';
+  if(c==='same_password')return 'Naya password purane se alag rakhein.';
+  return 'Kuch gadbad hui: '+m;
+}
+
+/* session */
+function loadSession(){
+  session=null;
+  try{var r=localStorage.getItem('hk.session')||sessionStorage.getItem('hk.session');if(r)session=JSON.parse(r)}catch(e){}
+}
+function saveSession(s){
+  session=s;
+  try{
+    var j=JSON.stringify(s);
+    if(s.p){localStorage.setItem('hk.session',j);sessionStorage.removeItem('hk.session')}
+    else{sessionStorage.setItem('hk.session',j);localStorage.removeItem('hk.session')}
+  }catch(e){}
+}
+function clearSession(){session=null;try{localStorage.removeItem('hk.session');sessionStorage.removeItem('hk.session')}catch(e){}}
+function sessFrom(j,p){return {at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,uid:j.user.id,email:j.user.email,p:p?1:0}}
+var refreshing=null;
+function ensureToken(){
+  if(!session)return Promise.reject(new Error('no session'));
+  if(session.exp-Date.now()>60000)return Promise.resolve();
+  if(refreshing)return refreshing;
+  refreshing=sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:session.rt}}).then(function(j){
+    saveSession(sessFrom(j,session.p));
+  }).catch(function(e){
+    if(e.status===400||e.status===401||e.status===403)authLost();
+    throw e;
+  }).then(function(v){refreshing=null;return v},function(e){refreshing=null;throw e});
+  return refreshing;
+}
+function authLost(){clearSession();authMode='login';authMsg='Session khatam ho gaya. Dobara login karein.';render(true)}
+function api(path,opt){
+  function go(retry){
+    return ensureToken().then(function(){
+      var o={method:opt&&opt.method,body:opt&&opt.body,headers:{}};
+      var hh=(opt&&opt.headers)||{};for(var k in hh)o.headers[k]=hh[k];
+      o.headers.Authorization='Bearer '+session.at;
+      return sbFetch(path,o);
+    }).catch(function(e){
+      if(e.status===401&&retry&&session){session.exp=0;return go(false)}
+      throw e;
     });
   }
-  if(sync.on&&val&&val.indexOf('data:')===0&&val.length>200000){toast('Photo bahut badi hai, chhoti photo chunein.');return Promise.resolve('')}
-  return Promise.resolve(val);
+  return go(true);
+}
+
+/* local changes wait in a queue until they reach the cloud */
+function loadQueue(){try{queue=JSON.parse(localStorage.getItem('hk.queue')||'[]')}catch(e){queue=[]}if(!Array.isArray(queue))queue=[]}
+function saveQueue(){try{localStorage.setItem('hk.queue',JSON.stringify(queue))}catch(e){}}
+var flushT=null,flushing=null,syncing=null,lastErrToast=0;
+function syncErrToast(e){
+  var n=Date.now();if(n-lastErrToast<15000)return;lastErrToast=n;
+  toast(e&&!e.status?'Offline hain. Internet aane par data apne aap sync hoga.':'Sync nahi ho paaya: '+errMsg(e));
+}
+function enqueue(kind,id,del){
+  queue=queue.filter(function(q){return !(q.k===kind&&q.id===id)});
+  queue.push(del?{k:kind,id:id,del:del}:{k:kind,id:id});
+  saveQueue();
+  if(!session)return;
+  clearTimeout(flushT);
+  flushT=setTimeout(function(){flush().catch(syncErrToast)},700);
+}
+/* before pushing, skip anything the cloud already holds in a newer version (edited on another phone) */
+function precheck(rows){
+  var by={};rows.forEach(function(r){(by[r.kind]=by[r.kind]||[]).push(r.id)});
+  var ps=Object.keys(by).map(function(k){
+    var list='('+by[k].map(function(i){return '"'+i+'"'}).join(',')+')';
+    return api('/rest/v1/records?select=kind,id,data&kind=eq.'+k+'&id=in.'+encodeURIComponent(list));
+  });
+  return Promise.all(ps).then(function(res){
+    var rm={};
+    res.forEach(function(a){(a||[]).forEach(function(x){rm[x.kind+':'+x.id]=x})});
+    var keep=[],newer=[];
+    rows.forEach(function(r){
+      var x=rm[r.kind+':'+r.id];
+      if(x&&x.data&&(+x.data.u||0)>(+r.data.u||0))newer.push(x);else keep.push(r);
+    });
+    return {rows:keep,remote:newer};
+  });
+}
+function flush(){
+  if(flushing)return flushing;
+  if(!session||!queue.length)return Promise.resolve();
+  flushing=(function loop(){
+    var batch=queue.slice(0,20);
+    if(!batch.length)return Promise.resolve();
+    var rows=[];
+    batch.forEach(function(q){
+      var data=null;
+      if(q.del)data={id:q.id,deleted:true,u:q.del};
+      else{
+        var it=q.k==='people'?person(q.id):db.entries.filter(function(e){return e.id===q.id})[0];
+        if(it){data=JSON.parse(JSON.stringify(it));delete data.demo}
+      }
+      if(data)rows.push({user_id:session.uid,kind:q.k,id:q.id,data:data,updated_at:new Date().toISOString()});
+    });
+    var p=rows.length?precheck(rows).then(function(pc){
+      if(pc.remote.length)mergeRemote(pc.remote);
+      return pc.rows.length?api('/rest/v1/records?on_conflict=user_id,kind,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:pc.rows}):null;
+    }):Promise.resolve();
+    return p.then(function(){
+      queue=queue.filter(function(q){return batch.indexOf(q)===-1});
+      saveQueue();
+      return queue.length?loop():null;
+    });
+  })().then(function(){syncSt.err='';syncSt.last=Date.now()},function(e){syncSt.err=errMsg(e);throw e})
+   .then(function(v){flushing=null;return v},function(e){flushing=null;throw e});
+  return flushing;
+}
+function pullAll(){
+  var rows=[];
+  function page(off){
+    return api('/rest/v1/records?select=kind,id,data&order=kind.asc,id.asc&limit=100&offset='+off).then(function(a){
+      a=a||[];rows=rows.concat(a);return a.length===100?page(off+100):rows;
+    });
+  }
+  return page(0);
 }
 function softRender(){
   if(booting)return;
-  var a=document.activeElement;
-  if(a&&$('#main').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){if(a.tagName==='INPUT')a.dispatchEvent(new Event('input'));return}
+  var a=document.activeElement,mn=$('#main');
+  if(a&&mn&&mn.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){if(a.tagName==='INPUT')a.dispatchEvent(new Event('input'));return}
   render();
 }
-function applyRemote(kind,snap){
-  if(snap.metadata.fromCache&&snap.empty)return;
-  var arr=snap.docs.map(function(d){return JSON.parse(JSON.stringify(d.data()))});
-  var key=function(a){return JSON.stringify(a.slice().sort(function(x,y){return x.id<y.id?-1:1}))};
-  if(key(arr)===key(db[kind])&&!db.demo)return;
-  db[kind]=arr;db.demo=false;save(true);softRender();
+/* newest change wins; a delete is kept as a small "deleted" record so it also reaches other phones */
+function mergeRemote(rows){
+  var m={people:{},entries:{}},changed=false,again=[];
+  db.people.forEach(function(p){m.people[p.id]=p});
+  db.entries.forEach(function(e){m.entries[e.id]=e});
+  rows.forEach(function(r){
+    var bucket=m[r.kind],d=r.data||{};
+    if(!bucket||!r.id)return;
+    var L=bucket[r.id],ur=+d.u||0,ul=L?(+L.u||0):-1;
+    if(d.deleted){
+      if(L){if(ul<=ur){delete bucket[r.id];changed=true}else again.push([r.kind,r.id])}
+    }else if(!L||ur>ul){
+      var c=JSON.parse(JSON.stringify(d));delete c.deleted;bucket[r.id]=c;changed=true;
+    }else if(ul>ur){again.push([r.kind,r.id])}
+  });
+  if(changed){
+    db.people=Object.keys(m.people).map(function(k){return m.people[k]});
+    db.entries=Object.keys(m.entries).map(function(k){return m.entries[k]}).filter(function(e){return m.people[e.pid]});
+    db.demo=false;save(true);softRender();
+  }
+  again.forEach(function(a){enqueue(a[0],a[1])});
 }
-function delay(ms){return new Promise(function(r){setTimeout(function(){r('timeout')},ms)})}
-function startSync(){return Promise.resolve()}
-function hex(b){return Array.prototype.map.call(b,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
-function unhex(s){var a=new Uint8Array(s.length/2);for(var i=0;i<a.length;i++)a[i]=parseInt(s.substr(i*2,2),16);return a}
-function canHash(){return !!(window.crypto&&crypto.subtle&&crypto.getRandomValues&&window.TextEncoder)}
-function derive(pw,saltHex,it){
-  return crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']).then(function(k){
-    return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:unhex(saltHex),iterations:it},k,256);
-  }).then(function(b){return hex(new Uint8Array(b))});
+function syncNow(manual){
+  if(!session)return Promise.resolve();
+  if(syncing)return syncing;
+  syncSt.busy=true;
+  syncing=flush().then(pullAll).then(function(rows){mergeRemote(rows);syncSt.err='';syncSt.last=Date.now()})
+   .catch(function(e){syncSt.err=errMsg(e);syncErrToast(e)})
+   .then(function(){syncing=null;syncSt.busy=false});
+  return syncing;
 }
-function tokenOK(){
-  if(!lock)return true;
-  var h=lock.hash;
-  if(unlockedMem===h)return true;
-  try{if(sessionStorage.getItem('hk.sess')===h)return true}catch(e){}
-  try{if(localStorage.getItem('hk.trust')===h)return true}catch(e){}
-  return false;
+
+/* every local change goes through these three */
+function persist(kind,obj){obj.u=Date.now();save();enqueue(kind,obj.id)}
+function removeDoc(kind,ids){save();var t=Date.now();ids.forEach(function(id){enqueue(kind,id,t)})}
+function replaceAll(people,entries){
+  var t=Date.now(),newP={},newE={};
+  people.forEach(function(p){p.u=t;newP[p.id]=1});
+  entries.forEach(function(e){e.u=t;newE[e.id]=1});
+  var oldP=db.people.map(function(p){return p.id}),oldE=db.entries.map(function(e){return e.id});
+  db={people:people,entries:entries,demo:false};save();
+  oldE.forEach(function(id){if(!newE[id])enqueue('entries',id,t)});
+  oldP.forEach(function(id){if(!newP[id])enqueue('people',id,t)});
+  people.forEach(function(p){enqueue('people',p.id)});
+  entries.forEach(function(e){enqueue('entries',e.id)});
 }
-function needsUnlock(){return !!lock&&!tokenOK()}
-function needsAuth(){return !lock||!tokenOK()}
-function markUnlocked(h,trust){unlockedMem=h;try{sessionStorage.setItem('hk.sess',h)}catch(e){}if(trust){try{localStorage.setItem('hk.trust',h)}catch(e){}}}
-function forgetUnlock(){unlockedMem='';try{sessionStorage.removeItem('hk.sess');localStorage.removeItem('hk.trust')}catch(e){}}
-function lockNow(){forgetUnlock();closeModal();render(true)}
-function setLockObj(o){lock=o;try{if(o)localStorage.setItem(LKEY,JSON.stringify(o));else localStorage.removeItem(LKEY)}catch(e){}}
-function writeLock(o){
-  setLockObj(o);
-  if(sync.on)enq(function(){return o?sync.db.doc('meta/lock').set(o):sync.db.doc('meta/lock').delete()});
+function finalizePhoto(val){return Promise.resolve(val)}
+
+/* which account owns the data stored on this phone */
+function clearLocalData(){
+  db={people:[],entries:[],demo:false};queue=[];
+  try{localStorage.removeItem(KEY);localStorage.removeItem('hk.queue');localStorage.removeItem('hk.owner')}catch(e){}
 }
+function adoptLocal(uid){
+  var owner=null;try{owner=localStorage.getItem('hk.owner')}catch(e){}
+  if(owner&&owner!==uid){clearLocalData()}
+  else if(!owner){
+    db.people=db.people.filter(function(p){return !p.demo});
+    var ids={};db.people.forEach(function(p){ids[p.id]=1});
+    db.entries=db.entries.filter(function(e){return !e.demo&&ids[e.pid]});
+    db.demo=false;
+    db.people.forEach(function(p){if(!p.u)p.u=1;enqueue('people',p.id)});
+    db.entries.forEach(function(e){if(!e.u)e.u=1;enqueue('entries',e.id)});
+  }
+  try{localStorage.setItem('hk.owner',uid)}catch(e){}
+  save(true);
+}
+function finishLogin(j,trust){
+  saveSession(sessFrom(j,trust));
+  adoptLocal(session.uid);
+  authMode='login';authMsg='';
+  render(true);
+  syncNow();
+}
+function needsAuth(){return !session||authMode==='recovery'}
+function lockNow(){
+  closeModal();
+  function go(){
+    var n=queue.length;
+    confirmBox('Logout karein?',n?(n+' badlav abhi online save nahi hue (internet nahi hai). Logout karne par wo is phone se hat jayenge.'):'Aapka data online safe hai. Is phone se data hat jayega, dobara login karne par wapas aa jayega.','Logout',function(){
+      clearSession();clearLocalData();authMode='login';authMsg='';render(true);
+    });
+  }
+  if(queue.length&&session){Promise.race([flush().catch(function(){}),new Promise(function(r){setTimeout(r,6000)})]).then(go)}else go();
+}
+function parseRecoveryHash(){
+  var h=location.hash||'';
+  if(h.length<2)return;
+  var p;try{p=new URLSearchParams(h.slice(1))}catch(e){return}
+  if(p.get('error')){
+    authMode='login';
+    authMsg=p.get('error_code')==='otp_expired'?'Reset link expire ho gaya. Dobara "Password bhool gaye?" dabayein.':'Link kaam nahi kiya. Dobara try karein.';
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+    return;
+  }
+  if(p.get('type')==='recovery'&&p.get('access_token')){
+    recoveryTok={at:p.get('access_token'),rt:p.get('refresh_token')||'',ex:+p.get('expires_in')||3600};
+    authMode='recovery';
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  }
+}
+
+/* login screens */
 function authScreen(){
-  var su=!lock;
-  return '<div class="gatebox"><span class="logo">'+LOGO+'</span><div><h1>Hisab Kitab</h1><p class="muted" style="margin:4px 0 0">'+(su?'Apna ID aur password banayein':'Apne account mein login karein')+'</p></div>'+
-   '<form id="lkForm" novalidate>'+
-   '<div class="field"><label for="lkId">ID</label><input class="inp" id="lkId" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Jaise rohit_01"></div>'+
-   '<div class="field"><label for="lkPw">Password</label><input class="inp" id="lkPw" type="password" autocomplete="'+(su?'new-password':'current-password')+'"></div>'+
-   (su?'<div class="field"><label for="lkPw2">Password dobara</label><input class="inp" id="lkPw2" type="password" autocomplete="new-password"></div>':'')+
-   '<label class="chk" for="lkTrust"><input type="checkbox" id="lkTrust" checked>Is device par login rakhein</label>'+
-   '<div class="err" id="lkErr"></div><button class="btn primary" type="submit">'+(su?'Account banayein':'Login')+'</button></form>'+
-   (su?'<small class="muted">Ye ID aur password sirf is device par save hote hain.</small>':'<button class="link" id="lkForgot" type="button">Password bhool gaye?</button>')+
-   '</div>';
+  var m=authMode;
+  var h='<div class="gatebox"><span class="logo">'+LOGO+'</span><div><h1>Hisab Kitab</h1><p class="muted" style="margin:4px 0 0">'+
+   ({login:'Apne account mein login karein',signup:'Naya account banayein',forgot:'Password reset karein',recovery:'Naya password set karein'})[m]+'</p></div>';
+  if(authMsg)h+='<div class="note" style="margin:0;text-align:left">'+esc(authMsg)+'</div>';
+  h+='<form id="lkForm" novalidate>';
+  if(m!=='recovery')h+='<div class="field"><label for="lkEmail">Email</label><input class="inp" id="lkEmail" type="email" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="aap@example.com"></div>';
+  if(m!=='forgot')h+='<div class="field"><label for="lkPw">'+(m==='recovery'?'Naya password':'Password')+'</label><input class="inp" id="lkPw" type="password" autocomplete="'+(m==='login'?'current-password':'new-password')+'"></div>';
+  if(m==='signup'||m==='recovery')h+='<div class="field"><label for="lkPw2">Password dobara</label><input class="inp" id="lkPw2" type="password" autocomplete="new-password"></div>';
+  if(m==='login'||m==='signup')h+='<label class="chk" for="lkTrust"><input type="checkbox" id="lkTrust" checked>Is device par login rakhein</label>';
+  var label={login:'Login',signup:'Account banayein',forgot:'Reset link bhejein',recovery:'Password set karein'}[m];
+  h+='<div class="err" id="lkErr"></div><button class="btn primary" type="submit">'+label+'</button></form>';
+  if(m==='login')h+='<button class="link" data-authmode="forgot" type="button">Password bhool gaye?</button><button class="link" data-authmode="signup" type="button">Naya account banayein</button>';
+  else if(m!=='recovery')h+='<button class="link" data-authmode="login" type="button">Pehle se account hai? Login karein</button>';
+  if(m==='signup')h+='<small class="muted">Aapka data aapke account mein online save hoga.</small>';
+  return h+'</div>';
 }
 function bindLock(){
+  $$('[data-authmode]').forEach(function(b){b.addEventListener('click',function(){authMode=b.dataset.authmode;authMsg='';render()})});
   var f=$('#lkForm');if(!f)return;
-  var fails=0,su=!lock;
-  var fg=$('#lkForgot');
-  if(fg)fg.addEventListener('click',function(){
-    confirmBox('Password bhool gaye?','Is device ka saara data (log, entries, photos) hat jayega aur naya account banana padega. Backup (JSON) liya ho to baad mein restore kar sakte hain.','Haan, sab reset karo',function(){
-      db={people:[],entries:[],demo:false};save(true);setLockObj(null);forgetUnlock();render(true);
-    });
-  });
   f.addEventListener('submit',function(e){
     e.preventDefault();
-    var id=$('#lkId').value.trim(),pw=$('#lkPw').value,err=$('#lkErr'),btn=f.querySelector('button[type=submit]');
-    if(!canHash()){err.textContent='Is browser mein login nahi chal sakta. Chrome ya Safari mein kholein.';return}
-    if(!/^[A-Za-z0-9_.]{3,30}$/.test(id)){err.textContent='ID 3 se 30 akshar ki ho: English akshar, number, _ ya .';return}
-    if(!pw){err.textContent='Password likhein.';return}
+    var btn=f.querySelector('button[type=submit]'),err=$('#lkErr');
+    var em=$('#lkEmail')?$('#lkEmail').value.trim().toLowerCase():'';
+    var pw=$('#lkPw')?$('#lkPw').value:'';
+    var pw2=$('#lkPw2')?$('#lkPw2').value:'';
+    var trust=$('#lkTrust')?$('#lkTrust').checked:true;
+    function fail(m){err.textContent=m;btn.disabled=false}
     err.textContent='';
-    if(su){
+    if(authMode!=='recovery'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){err.textContent='Sahi email likhein.';return}
+    if(authMode!=='forgot'&&!pw){err.textContent='Password likhein.';return}
+    if(authMode==='signup'||authMode==='recovery'){
       if(pw.length<6){err.textContent='Password kam se kam 6 akshar ka rakhein.';return}
-      if(pw!==$('#lkPw2').value){err.textContent='Dono password match nahi karte.';return}
-      btn.disabled=true;
-      var salt=hex(crypto.getRandomValues(new Uint8Array(16)));
-      derive(pw,salt,120000).then(function(h){
-        setLockObj({id:id.toLowerCase(),salt:salt,hash:h,it:120000});
-        markUnlocked(h,$('#lkTrust').checked);render(true);toast('Account ban gaya');
-      }).catch(function(){err.textContent='Account nahi ban paaya. Dobara try karein.';btn.disabled=false});
-    }else{
-      btn.disabled=true;
-      derive(pw,lock.salt,lock.it).then(function(h){
-        if(lock&&id.toLowerCase()===lock.id&&h===lock.hash){markUnlocked(h,$('#lkTrust').checked);render(true)}
-        else{
-          fails++;
-          return new Promise(function(r){setTimeout(r,Math.min(fails,5)*700)}).then(function(){err.textContent='ID ya password galat hai.';btn.disabled=false;var i=$('#lkPw');if(i)i.select()});
-        }
-      }).catch(function(){err.textContent='Check nahi ho paaya. Dobara try karein.';btn.disabled=false});
+      if(pw!==pw2){err.textContent='Dono password match nahi karte.';return}
+    }
+    btn.disabled=true;
+    if(authMode==='login'){
+      sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:{email:em,password:pw}}).then(function(j){finishLogin(j,trust)}).catch(function(x){fail(errMsg(x))});
+    }else if(authMode==='signup'){
+      sbFetch('/auth/v1/signup',{method:'POST',body:{email:em,password:pw}}).then(function(j){
+        if(j&&j.access_token&&j.user){finishLogin(j,trust);toast('Account ban gaya');return}
+        return sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:{email:em,password:pw}}).then(function(j2){finishLogin(j2,trust);toast('Account ban gaya')});
+      }).catch(function(x){
+        if(x&&x.code==='email_not_confirmed'){authMode='login';authMsg='Aapke email par confirm link bheja gaya hai. Link dabayein, phir login karein.';render();return}
+        fail(errMsg(x));
+      });
+    }else if(authMode==='forgot'){
+      sbFetch('/auth/v1/recover',{method:'POST',body:{email:em}}).then(function(){
+        authMode='login';authMsg='Agar ye email registered hai to password reset ka link bhej diya gaya hai. Mail check karein (spam bhi dekhein).';render();
+      }).catch(function(x){fail(errMsg(x))});
+    }else if(authMode==='recovery'){
+      var tok=recoveryTok;
+      sbFetch('/auth/v1/user',{method:'PUT',headers:{Authorization:'Bearer '+tok.at},body:{password:pw}}).then(function(){
+        return sbFetch('/auth/v1/user',{headers:{Authorization:'Bearer '+tok.at}});
+      }).then(function(u){
+        recoveryTok=null;
+        finishLogin({access_token:tok.at,refresh_token:tok.rt,expires_in:tok.ex,user:u},true);toast('Naya password set ho gaya');
+      }).catch(function(x){fail(errMsg(x))});
     }
   });
-  setTimeout(function(){var i=$('#lkId');if(i)i.focus()},50);
+  setTimeout(function(){var i=$('#lkEmail')||$('#lkPw');if(i)i.focus()},50);
+}
+
+/* settings: account section */
+function ago(t){
+  if(!t)return 'abhi tak nahi';
+  var s=Math.round((Date.now()-t)/1000);
+  if(s<60)return 'abhi abhi';
+  if(s<3600)return Math.round(s/60)+' minute pehle';
+  return new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+}
+function syncInfoText(){
+  return (syncSt.err?'Sync mein dikkat: '+esc(syncSt.err)+'. ':'')+'Aakhri sync: '+ago(syncSt.last)+(queue.length?'. Baaki badlav: '+queue.length:'. Sab kuch online save hai.');
 }
 function lockSection(){
-  if(!lock)return '';
-  return '<div class="divider"><h3>Account</h3><p class="muted" style="margin:4px 0 10px;font-size:.88rem">Login ID: <b>'+esc(lock.id||'')+'</b></p>'+
-   '<div class="field"><label for="lkOld">Abhi ka password</label><input class="inp" id="lkOld" type="password" autocomplete="current-password"></div>'+
+  if(!session)return '';
+  return '<div class="divider"><h3>Account</h3><p class="muted" style="margin:4px 0 6px;font-size:.88rem">Login: <b>'+esc(session.email||'')+'</b></p>'+
+   '<p class="muted" style="margin:0 0 10px;font-size:.84rem" id="syncInfo">'+syncInfoText()+'</p>'+
+   '<div class="btns" style="margin-bottom:14px"><button class="btn" id="syncBtn" type="button">Abhi sync karein</button><button class="btn" id="lkNow" type="button">Logout</button></div>'+
+   '<h3 style="font-size:.95rem">Password badlein</h3>'+
+   '<div class="field" style="margin-top:8px"><label for="lkOld">Abhi ka password</label><input class="inp" id="lkOld" type="password" autocomplete="current-password"></div>'+
    '<div class="field" style="margin-top:10px"><label for="lkNew">Naya password</label><input class="inp" id="lkNew" type="password" autocomplete="new-password" placeholder="Kam se kam 6 akshar"></div>'+
    '<div class="field" style="margin-top:10px"><label for="lkNew2">Naya password dobara</label><input class="inp" id="lkNew2" type="password" autocomplete="new-password"></div><div class="err" id="lkMsg"></div>'+
-   '<div class="btns"><button class="btn primary" id="lkChange" type="button">Password badlein</button><button class="btn" id="lkNow" type="button">Logout</button></div></div>';
+   '<button class="btn primary" id="lkChange" type="button" style="width:100%">Password badlein</button></div>';
 }
 function bindLockSection(o){
-  var msg=$('#lkMsg',o);if(!msg)return;
+  if(!session)return;
+  var msg=$('#lkMsg',o);
+  $('#lkNow',o).addEventListener('click',lockNow);
+  var sb=$('#syncBtn',o);
+  sb.addEventListener('click',function(){
+    sb.disabled=true;sb.textContent='Sync ho raha hai…';
+    syncNow(true).then(function(){
+      var i=$('#syncInfo',o);if(i)i.innerHTML=syncInfoText();
+      sb.disabled=false;sb.textContent='Abhi sync karein';
+      if(!syncSt.err)toast('Sync ho gaya');
+    });
+  });
   var ch=$('#lkChange',o);
   ch.addEventListener('click',function(){
     msg.textContent='';
-    var a=$('#lkNew',o).value,b=$('#lkNew2',o).value,old=$('#lkOld',o).value;
+    var old=$('#lkOld',o).value,a=$('#lkNew',o).value,b=$('#lkNew2',o).value;
     if(!old){msg.textContent='Abhi ka password likhein.';return}
     if(a.length<6){msg.textContent='Naya password kam se kam 6 akshar ka rakhein.';return}
     if(a!==b){msg.textContent='Dono naye password match nahi karte.';return}
     ch.disabled=true;
-    derive(old,lock.salt,lock.it).then(function(h){
-      if(h!==lock.hash){msg.textContent='Abhi ka password galat hai.';ch.disabled=false;return}
-      var salt=hex(crypto.getRandomValues(new Uint8Array(16)));
-      return derive(a,salt,120000).then(function(nh){
-        setLockObj({id:lock.id,salt:salt,hash:nh,it:120000});markUnlocked(nh,false);closeModal();render();toast('Password badal gaya');
-      });
-    }).catch(function(){msg.textContent='Badal nahi paaya. Dobara try karein.';ch.disabled=false});
+    sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:{email:session.email,password:old}}).then(function(){
+      return api('/auth/v1/user',{method:'PUT',body:{password:a}});
+    }).then(function(){closeModal();toast('Password badal gaya')}).catch(function(x){
+      msg.textContent=(x&&x.code==='invalid_credentials')?'Abhi ka password galat hai.':errMsg(x);ch.disabled=false;
+    });
   });
-  $('#lkNow',o).addEventListener('click',lockNow);
 }
 
 /* ---------- views ---------- */
@@ -533,7 +760,7 @@ function dashView(){
   var t=totals();
   var net=status(t.net);
   return banner()+
-  '<div class="pagehead"><div><h1>Namaste'+(lock&&lock.id?', '+esc(lock.id):'')+'</h1><p>'+new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</p></div></div>'+
+  '<div class="pagehead"><div><h1>Namaste'+(session&&session.email?', '+esc(session.email.split('@')[0]):'')+'</h1><p>'+new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</p></div></div>'+
   '<section class="cards">'+
    '<div class="card stat net"><small>Net Balance</small><div class="v">'+(t.net<-0.004?'−':'')+fmt(t.net)+'</div><div class="s">'+(t.net>0.004?'Kul milake aapko milenge':t.net<-0.004?'Kul milake aapko dene hain':'Sab settled hai')+'</div><div class="split"><span>Lena hai '+fmt(t.rec)+'</span><span>Dena hai '+fmt(t.pay)+'</span></div></div>'+
    '<div class="card stat"><small>Total Credit · Paise Aaye</small><div class="v pos">'+fmt(t.g)+'</div><div class="s">Jama (You Got)</div></div>'+
@@ -741,14 +968,14 @@ var LOGO='<svg viewBox="0 0 48 48" aria-hidden="true">'+
   '<g fill="none" style="stroke:var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">'+
    '<path d="M20 15h13M20 20h13"/><path d="M21.5 15h5a4.5 4.5 0 0 1 0 9h-5"/><path d="M21.5 24l9 10"/></g></svg>';
 function buildShell(){
-  $('#side').innerHTML='<div class="brand"><span class="logo"></span><span class="bt">Hisab Kitab<small>Khata &amp; Ledger</small></span></div>'+TABS.map(function(t){return '<button class="nav" data-tab="'+t[0]+'">'+ic(t[1])+t[2]+'</button>'}).join('')+'<div class="sp"></div><button class="nav" id="sideLock" data-act="lockNow" hidden>'+ic('lock')+'Lock karein</button><button class="nav" data-act="data">'+ic('data')+'Settings / Backup</button>';
+  $('#side').innerHTML='<div class="brand"><span class="logo"></span><span class="bt">Hisab Kitab<small>Khata &amp; Ledger</small></span></div>'+TABS.map(function(t){return '<button class="nav" data-tab="'+t[0]+'">'+ic(t[1])+t[2]+'</button>'}).join('')+'<div class="sp"></div><button class="nav" id="sideLock" data-act="lockNow" hidden>'+ic('lock')+'Logout</button><button class="nav" data-act="data">'+ic('data')+'Settings / Backup</button>';
   $('#tabbar').innerHTML=TABS.map(function(t){return '<button data-tab="'+t[0]+'">'+ic(t[1],22)+'<span>'+t[2]+'</span></button>'}).join('');
   $('#topData').innerHTML=ic('data',20);
   $('#topLock').innerHTML=ic('lock',20);
   $$('.logo').forEach(function(el){el.innerHTML=LOGO});
 }
 function render(top){
-  var sl=$('#sideLock'),tl=$('#topLock');if(sl)sl.hidden=!lock;if(tl)tl.hidden=!lock;
+  var sl=$('#sideLock'),tl=$('#topLock');if(sl)sl.hidden=!session;if(tl)tl.hidden=!session;
   document.documentElement.classList.toggle('gate',booting||needsAuth());
   if(booting){$('#main').innerHTML='<div class="gatebox"><span class="logo">'+LOGO+'</span><p class="muted">Aapka khata khul raha hai…</p></div>';return}
   if(needsAuth()){$('#main').innerHTML=authScreen();bindLock();if(top)window.scrollTo(0,0);return}
@@ -884,7 +1111,7 @@ function copyText(ta){
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast('Copy ho gaya')},fb)}else fb();
 }
 function dataModal(){
-  var o=openModal('<h2>Settings aur Backup</h2><div class="note" style="margin:0">'+'Data sirf is device par save hai. Doosre device par le jaane ke liye Backup (JSON) download karke wahan Restore karein.'+'</div>'+lockSection()+'<div class="divider"><h3>Export</h3></div>'+
+  var o=openModal('<h2>Settings aur Backup</h2><div class="note" style="margin:0">'+'Data aapke account mein online save hota hai. Doosre phone par isi email aur password se login karein. Backup (JSON) alag se bhi rakhna achha hai.'+'</div>'+lockSection()+'<div class="divider"><h3>Export</h3></div>'+
    '<p class="muted" style="margin:0;font-size:.88rem">File download karein, ya text copy karke Excel / Google Sheets mein paste karein.</p>'+
    '<div class="chips" style="margin:0"><button id="dxCsv" class="on" type="button">CSV (Excel)</button><button id="dxJson" type="button">Backup (JSON)</button></div>'+
    '<textarea class="inp out" id="dxOut" readonly aria-label="Export text"></textarea>'+
@@ -923,7 +1150,7 @@ function dataModal(){
     });
   });
   $('#dxReset',o).addEventListener('click',function(){
-    confirmBox('Sab data reset karein?','Saare log, entries aur photos hat jaayenge. Ye wapas nahi hoga.','Haan, reset karo',function(){
+    confirmBox('Sab data reset karein?','Saare log, entries aur photos account se bhi hat jaayenge. Ye wapas nahi hoga.','Haan, reset karo',function(){
       replaceAll([],[],false);S.pid=null;S.tab='dashboard';render(true);toast('Data reset ho gaya');
     });
   });
@@ -978,11 +1205,16 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal()
 buildShell();
 load();
 render();
-startSync().then(function(){
-  if(!localFound){seed();save(true)}
-  booting=false;
-  render(true);
-});
+loadSession();
+loadQueue();
+try{['hisabkitab.lock','hk.trust'].forEach(function(k){localStorage.removeItem(k)});sessionStorage.removeItem('hk.sess')}catch(e){}
+parseRecoveryHash();
+booting=false;
+render(true);
+if(session)syncNow();
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&session)syncNow()});
+window.addEventListener('online',function(){if(session)syncNow()});
+window.addEventListener('hashchange',function(){parseRecoveryHash();render(true)});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 }

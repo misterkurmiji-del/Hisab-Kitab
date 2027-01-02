@@ -1,4 +1,4 @@
-var CACHE = 'hisab-kitab-v1';
+var CACHE = 'hisab-kitab-v2';
 var FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 
 self.addEventListener('install', function (e) {
