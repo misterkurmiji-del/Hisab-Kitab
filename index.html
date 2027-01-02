@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hisab Kitab">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>try{var _t=localStorage.getItem("hk.theme");if(_t==="dark"||_t==="light")document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -20,6 +21,7 @@
   --bg:#F3F5FA; --surface:#FFFFFF; --surface-2:#EBEFF7; --line:#DFE5F0;
   --fg:#121C30; --muted:#5B6880; --accent:#2547D0; --on-accent:#FFFFFF; --accent-soft:#E6EBFD;
   --green:#087F4F; --green-soft:#E1F5EA; --red:#C62F3A; --red-soft:#FCE8E9; --grey:#6F7B91;
+  --amber:#8A5300; --amber-soft:#FFEFCF;
   --shadow:0 1px 2px rgba(18,28,48,.05),0 6px 20px rgba(18,28,48,.06);
   --av-bg:92%; --av-fg:30%; --overlay:rgba(10,16,30,.5);
   --font:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
@@ -30,6 +32,7 @@
     --bg:#0B1120; --surface:#131B2E; --surface-2:#1A2439; --line:#26314D;
     --fg:#E7ECF7; --muted:#96A3BD; --accent:#8CA2FF; --on-accent:#0B1120; --accent-soft:#1F2A52;
     --green:#42D690; --green-soft:#123122; --red:#FF7C84; --red-soft:#3A1B21; --grey:#8591A8;
+    --amber:#F2B44D; --amber-soft:#3A2B10;
     --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25);
     --av-bg:26%; --av-fg:82%; --overlay:rgba(0,0,0,.6); color-scheme:dark;
   }
@@ -38,6 +41,7 @@
   --bg:#0B1120; --surface:#131B2E; --surface-2:#1A2439; --line:#26314D;
   --fg:#E7ECF7; --muted:#96A3BD; --accent:#8CA2FF; --on-accent:#0B1120; --accent-soft:#1F2A52;
   --green:#42D690; --green-soft:#123122; --red:#FF7C84; --red-soft:#3A1B21; --grey:#8591A8;
+    --amber:#F2B44D; --amber-soft:#3A2B10;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25);
   --av-bg:26%; --av-fg:82%; --overlay:rgba(0,0,0,.6); color-scheme:dark;
 }
@@ -109,9 +113,8 @@ small,.muted{color:var(--muted)}
 .stat.net .split{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:.84rem;font-weight:600}
 .pos{color:var(--green)} .neg{color:var(--red)} .zero{color:var(--grey)}
 @media (min-width:640px){
-  .stat.net{grid-column:auto;grid-row:auto}
   .stat .v{font-size:1.7rem}
-  .stat.net .v{font-size:1.7rem}
+  .stat.net .v{font-size:2rem}
 }
 @media (max-width:639px){
   .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -225,6 +228,52 @@ html.gate .wrap{grid-template-columns:minmax(0,1fr)}
 .topbtns{display:flex;gap:8px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
+.stat.as-btn{border:0;text-align:left;width:100%;color:inherit;cursor:pointer}
+.stat.as-btn:hover{outline:1px solid var(--line)}
+.bdg{display:inline-block;font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
+.bdg.red{background:var(--red-soft);color:var(--red)}
+.bdg.amber{background:var(--amber-soft);color:var(--amber)}
+.bdg.green{background:var(--green-soft);color:var(--green)}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+.faded{opacity:.55}
+.txr .tact{padding:0 14px 12px 66px;margin-top:-4px}
+.txr .tact .mini{margin-top:6px}
+.note.warn{background:var(--amber-soft)}
+.mini a.btn{min-height:0;height:auto;padding:3px 10px;font-size:.76rem;border-radius:8px;color:var(--green)}
+.tr.st{display:flex}
+.tr.st i{flex:none}
+.stbl{width:100%;border-collapse:collapse;margin-top:8px;font-size:.88rem}
+.stbl th,.stbl td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.stbl th{font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.stbl .r{text-align:right;font-family:var(--num);font-variant-numeric:tabular-nums}
+.cdisp{background:var(--surface-2);border-radius:16px;padding:12px 16px;text-align:right;min-height:84px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;overflow:hidden}
+.cdisp small{color:var(--muted);font-size:.95rem;min-height:1.3em;overflow-wrap:anywhere}
+.cdisp b{font-size:2rem;overflow-wrap:anywhere;line-height:1.1}
+.calc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.calc button{min-height:54px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-family:var(--num);font-weight:700;font-size:1.2rem}
+.calc button:active{background:var(--surface-2)}
+.calc .op{background:var(--accent-soft);color:var(--accent)}
+.calc .fn{background:var(--surface-2)}
+.calc .eq{grid-column:1/-1;background:var(--accent);color:var(--on-accent);border-color:transparent}
+#printArea{display:none}
+@media print{
+  @page{margin:14mm}
+  html,body{background:#fff!important;color:#000!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;font-family:var(--font);font-size:11pt;color:#000}
+  #printArea h1{font-size:20pt;margin:0;font-family:var(--num)}
+  .phd{border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:12px}
+  .phd .pt{font-size:13pt;font-weight:700;margin-top:4px}
+  .phd .ps{font-size:9.5pt;color:#444;margin-top:2px}
+  #printArea h3{font-size:12pt;margin:16px 0 4px}
+  .ptab{width:100%;border-collapse:collapse;margin:6px 0 12px}
+  .ptab th,.ptab td{border-bottom:1px solid #ccc;padding:5px 6px;text-align:left;font-size:9.5pt;vertical-align:top}
+  .ptab th{border-bottom:2px solid #000}
+  .ptab .r{text-align:right;white-space:nowrap}
+  .ptab .pos{color:#087F4F!important}.ptab .neg{color:#C62F3A!important}
+  tr{break-inside:avoid}
+}
+
 html{color-scheme:light}
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0}
@@ -239,7 +288,7 @@ img{max-width:100%}
   <div class="col">
     <header class="top">
       <div class="brand"><span class="logo"></span><span class="bt">Hisab Kitab<small>Khata &amp; Ledger</small></span></div>
-      <div class="topbtns"><button class="iconbtn" data-act="lockNow" aria-label="Logout" id="topLock" hidden></button><button class="iconbtn" data-act="data" aria-label="Settings aur Backup" id="topData"></button></div>
+      <div class="topbtns"><button class="iconbtn" data-act="theme" aria-label="Dark ya Light mode" id="topTheme"></button><button class="iconbtn" data-act="lockNow" aria-label="Logout" id="topLock" hidden></button><button class="iconbtn" data-act="data" aria-label="Settings aur Backup" id="topData"></button></div>
     </header>
     <main id="main"></main>
   </div>
@@ -252,8 +301,9 @@ img{max-width:100%}
 'use strict';
 var KEY='hisabkitab.v1';
 var CATS=['Friends','Shop','Work','Family','Others'];
+var ECATS=['General','Salary','Business','Food','Travel','Bills','Rent','Shopping','Loan','Other'];
 var db={people:[],entries:[],demo:false};
-var S={tab:'dashboard',pid:null,pq:'',cat:'All',tx:{q:'',type:'all',from:'',to:'',person:'all',sort:'new'}};
+var S={tab:'dashboard',pid:null,pq:'',cat:'All',showHidden:false,rep:'m',tx:{q:'',type:'all',from:'',to:'',person:'all',sort:'new',ecat:'all'}};
 
 function $(s,r){return (r||document).querySelector(s)}
 function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
@@ -264,6 +314,7 @@ function today(){return iso(new Date())}
 function addDays(s,n){var d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 var nf=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
+var nf8=new Intl.NumberFormat('en-IN',{maximumFractionDigits:8});
 function fmt(n){return '₹'+nf.format(Math.abs(n))}
 function fmtShort(n){var a=Math.abs(n);if(a>=1e7)return +(a/1e7).toFixed(1)+'Cr';if(a>=1e5)return +(a/1e5).toFixed(1)+'L';if(a>=1e3)return +(a/1e3).toFixed(1)+'K';return ''+a}
 function fmtDate(s){if(!s)return '';var d=new Date(s+'T12:00:00');var t=today();if(s===t)return 'Aaj';if(s===addDays(t,-1))return 'Kal';return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}
@@ -278,7 +329,12 @@ var I={
  data:'<path d="M12 3v12m0 0l-4-4m4 4l4-4M4 20h16"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
  wa:'<path d="M4 20l1.3-4.2A8 8 0 1 1 8.4 19z"/>',
- lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'
+ lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+ moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+ calc:'<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/>',
+ bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>',
+ print:'<path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/>'
 };
 function ic(n,s){s=s||20;return '<svg class="ic" width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+I[n]+'</svg>'}
 
@@ -315,10 +371,10 @@ function save(quiet){
 
 /* ---------- data helpers ---------- */
 function person(id){return db.people.filter(function(p){return p.id===id})[0]}
-function bal(pid){var b=0;db.entries.forEach(function(e){if(e.pid===pid)b+=e.type==='udhar'?e.amount:-e.amount});return Math.round(b*100)/100}
+function bal(pid){var b=0;db.entries.forEach(function(e){if(e.pid===pid&&!e.hidden)b+=e.type==='udhar'?e.amount:-e.amount});return Math.round(b*100)/100}
 function totals(){
   var g=0,u=0,rec=0,pay=0;
-  db.entries.forEach(function(e){if(e.type==='jama')g+=e.amount;else u+=e.amount});
+  db.entries.forEach(function(e){if(e.hidden)return;if(e.type==='jama')g+=e.amount;else u+=e.amount});
   db.people.forEach(function(p){var b=bal(p.id);if(b>0.004)rec+=b;else if(b<-0.004)pay-=b});
   return {g:g,u:u,rec:rec,pay:pay,net:rec-pay};
 }
@@ -332,6 +388,106 @@ function avatar(p,size){
   if(p&&p.photo)return '<span class="av" style="--s:'+s+'px"><img src="'+esc(imgSrc(p.photo))+'" alt=""></span>';
   var n=p?p.name:'?';
   return '<span class="av" style="--s:'+s+'px;--h:'+hue(n)+'">'+esc(initials(n))+'</span>';
+}
+
+/* ---------- entries: hidden, due date, repeat, theme ---------- */
+function eById(id){return db.entries.filter(function(e){return e.id===id})[0]}
+function act(){return db.entries.filter(function(e){return !e.hidden})}
+function vis(){return S.showHidden?db.entries:act()}
+function hiddenCount(){return db.entries.length-act().length}
+function diffDays(a,b){return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000)}
+function daysTo(d){return diffDays(today(),d)}
+function fmtPlain(s){return s?new Date(s+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):''}
+/* a due date only matters for an Udhar entry that is not marked received and whose person still owes money */
+function dueState(e){
+  if(e.type!=='udhar'||!e.due||e.paid||e.hidden)return null;
+  if(bal(e.pid)<=0.004)return null;
+  var n=daysTo(e.due);
+  return {n:n,cls:n<0?'red':n<=3?'amber':'',txt:n<0?'Overdue '+(-n)+' din':n===0?'Due Aaj':n===1?'Due Kal':n<=7?'Due '+n+' din mein':'Due '+fmtPlain(e.due)};
+}
+function dueList(win){
+  return act().filter(function(e){var d=e.due&&dueState(e);return d&&d.n<=win}).sort(function(a,b){return a.due<b.due?-1:a.due>b.due?1:0});
+}
+function recLabel(r){return r==='weekly'?'Har hafte':r==='monthly'?'Har mahine':r==='yearly'?'Har saal':''}
+function stepDate(d0,k,rec){
+  if(rec==='weekly')return addDays(d0,7*k);
+  var p=d0.split('-'),y=+p[0],m=+p[1]-1,dd=+p[2],ty=y,tm=m;
+  if(rec==='monthly'){tm=m+k;ty=y+Math.floor(tm/12);tm=((tm%12)+12)%12}else ty=y+k;
+  var last=new Date(ty,tm+1,0).getDate();
+  return ty+'-'+pad(tm+1)+'-'+pad(Math.min(dd,last));
+}
+/* Repeat entries: the copies get fixed ids (rc-<parent>-<n>) and the time of their own date as "u",
+   so two phones that both create them end up with the same copy, and a later edit or delete always wins. */
+function runRecurring(){
+  var made=0,t=today(),have={};
+  db.entries.forEach(function(e){have[e.id]=1});
+  db.entries.slice().forEach(function(p){
+    if(!p.rec||p.src||!person(p.pid))return;
+    var k=+p.recN||0,n=0,k0=k;
+    while(n<60){
+      var d=stepDate(p.date,k+1,p.rec);
+      if(d>t)break;
+      k++;n++;
+      var id='rc-'+p.id+'-'+k;
+      if(have[id])continue;
+      var at=new Date(d+'T12:00:00').getTime();
+      db.entries.push({id:id,pid:p.pid,type:p.type,amount:p.amount,date:d,note:p.note||'',ecat:p.ecat||'General',bill:'',
+        due:p.due?addDays(d,diffDays(p.date,p.due)):'',paid:false,rec:'',src:p.id,ts:at,u:at});
+      have[id]=1;enqueue('entries',id);made++;
+    }
+    if(k!==k0){p.recN=k;enqueue('entries',p.id)}
+  });
+  if(made)save(true);
+  return made;
+}
+function curTheme(){var t='';try{t=localStorage.getItem('hk.theme')||''}catch(e){}return t==='dark'||t==='light'?t:'auto'}
+function isDark(){var t=curTheme();return t==='dark'||(t==='auto'&&!!window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)}
+function applyTheme(){var t=curTheme(),r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t)}
+function updThemeBtns(){
+  var d=isDark(),a=$('#topTheme'),b=$('#sideTheme');
+  if(a)a.innerHTML=ic(d?'sun':'moon',20);
+  if(b)b.innerHTML=ic(d?'sun':'moon')+(d?'Light mode':'Dark mode');
+}
+function setTheme(t){try{if(t==='auto')localStorage.removeItem('hk.theme');else localStorage.setItem('hk.theme',t)}catch(e){}applyTheme();updThemeBtns()}
+function toggleTheme(){setTheme(isDark()?'light':'dark')}
+function themeSection(){
+  var t=curTheme();
+  return '<div class="divider"><h3>Dark / Light mode</h3><div class="chips" style="margin-top:8px">'+[['auto','Auto'],['light','Light'],['dark','Dark']].map(function(x){return '<button type="button" data-act="themeSet" data-v="'+x[0]+'" class="'+(t===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div></div>';
+}
+
+/* calculator: a small parser, no eval. Also used so the amount field accepts things like 500+250 */
+function calcEval(src){
+  var s=String(src==null?'':src).replace(/[\u20B9,\s]/g,'').replace(/\u00D7/g,'*').replace(/\u00F7/g,'/').replace(/\u2212/g,'-');
+  if(!s||!/^[0-9+\-*\/().%]+$/.test(s))return NaN;
+  var i=0,bad=false;
+  function peek(){return s.charAt(i)}
+  function prim(){
+    if(peek()==='('){i++;var v=expr().v;if(peek()===')')i++;else bad=true;return v}
+    var m=/^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));
+    if(!m){bad=true;return 0}
+    i+=m[0].length;return parseFloat(m[0]);
+  }
+  function fac(){
+    var c=peek();
+    if(c==='-'){i++;var a=fac();return {v:-a.v,p:false}}
+    if(c==='+'){i++;return fac()}
+    var v=prim(),p=false;
+    while(peek()==='%'){i++;v=v/100;p=true}
+    return {v:v,p:p};
+  }
+  function term(){
+    var a=fac(),single=true;
+    while(peek()==='*'||peek()==='/'){var o=s.charAt(i++),b=fac();single=false;a={v:o==='*'?a.v*b.v:a.v/b.v,p:false}}
+    return {v:a.v,p:a.p&&single};
+  }
+  function expr(){
+    var a=term();
+    while(peek()==='+'||peek()==='-'){var o=s.charAt(i++),b=term(),r=b.p?a.v*b.v:b.v;a={v:o==='+'?a.v+r:a.v-r,p:false}}
+    return a;
+  }
+  var r=expr();
+  if(bad||i!==s.length||!isFinite(r.v))return NaN;
+  return Math.round(r.v*1e8)/1e8;
 }
 
 /* ---------- ui helpers ---------- */
@@ -562,7 +718,7 @@ function syncNow(manual){
   syncSt.busy=true;
   syncing=flush().then(pullAll).then(function(rows){mergeRemote(rows);syncSt.err='';syncSt.last=Date.now()})
    .catch(function(e){syncSt.err=errMsg(e);syncErrToast(e)})
-   .then(function(){syncing=null;syncSt.busy=false});
+   .then(function(){try{if(runRecurring())softRender()}catch(e){}syncing=null;syncSt.busy=false});
   return syncing;
 }
 
@@ -756,24 +912,33 @@ function banner(){
   if(!db.demo)return '';
   return '<div class="note"><span>Ye example data hai, sirf dikhane ke liye.</span><button class="btn small" data-act="clearDemo">Example data hatao</button></div>';
 }
+function dueCount(){var l=dueList(3),s=0,od=0;l.forEach(function(e){s+=e.amount;if(daysTo(e.due)<0)od++});return {n:l.length,sum:s,od:od}}
+function dueBanner(){
+  var d=dueCount();if(!d.n)return '';
+  return '<div class="note warn"><span><b>'+d.n+' payment '+(d.od?'due ya overdue':'jald due')+'</b>'+(d.od?' ('+d.od+' overdue)':'')+' · '+fmt(d.sum)+'</span><button class="btn small" data-act="reminders">Reminders dekho</button></div>';
+}
 function dashView(){
-  var t=totals();
-  var net=status(t.net);
-  return banner()+
+  var t=totals(),hc=hiddenCount(),dc=dueCount();
+  return banner()+dueBanner()+
   '<div class="pagehead"><div><h1>Namaste'+(session&&session.email?', '+esc(session.email.split('@')[0]):'')+'</h1><p>'+new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</p></div></div>'+
   '<section class="cards">'+
-   '<div class="card stat net"><small>Net Balance</small><div class="v">'+(t.net<-0.004?'−':'')+fmt(t.net)+'</div><div class="s">'+(t.net>0.004?'Kul milake aapko milenge':t.net<-0.004?'Kul milake aapko dene hain':'Sab settled hai')+'</div><div class="split"><span>Lena hai '+fmt(t.rec)+'</span><span>Dena hai '+fmt(t.pay)+'</span></div></div>'+
+   '<div class="card stat net"><small>Net Balance</small><div class="v">'+(t.net<-0.004?'−':'')+fmt(t.net)+'</div><div class="s">'+(t.net>0.004?'Kul milake aapko milenge':t.net<-0.004?'Kul milake aapko dene hain':'Sab settled hai')+'</div></div>'+
    '<div class="card stat"><small>Total Credit · Paise Aaye</small><div class="v pos">'+fmt(t.g)+'</div><div class="s">Jama (You Got)</div></div>'+
    '<div class="card stat"><small>Total Debit · Paise Gaye</small><div class="v neg">'+fmt(t.u)+'</div><div class="s">Udhar (You Gave)</div></div>'+
+   '<div class="card stat"><small>Lena hai · Receivable</small><div class="v pos">'+fmt(t.rec)+'</div><div class="s">Log aapko denge</div></div>'+
+   '<div class="card stat"><small>Dena hai · Payable</small><div class="v neg">'+fmt(t.pay)+'</div><div class="s">Aapko dene hain</div></div>'+
+   '<button class="card stat as-btn" data-act="toggleHidden"><small>Hidden entries</small><div class="v">'+hc+'</div><div class="s">'+(hc?(S.showHidden?'Dikh rahi hain · chhupane ke liye dabayein':'Hisab mein nahi judti · dikhane ke liye dabayein'):'Koi hidden entry nahi')+'</div></button>'+
+   '<button class="card stat as-btn" data-act="reminders"><small>Due payments</small><div class="v '+(dc.od?'neg':'')+'">'+dc.n+'</div><div class="s">'+(dc.od?dc.od+' overdue · '+fmt(dc.sum)+' tak':dc.n?'Agle 3 din mein · '+fmt(dc.sum):'Koi payment due nahi')+'</div></button>'+
   '</section>'+
-  '<div class="actions"><button class="btn primary" data-act="addPerson">'+ic('plus',18)+'Add Person</button><button class="btn" data-act="addEntry">'+ic('plus',18)+'Add Entry</button></div>'+
-  '<label class="search" for="dashQ">'+ic('search',20)+'<input id="dashQ" type="search" placeholder="Naam, mobile number ya note se dhundhein" autocomplete="off"></label>'+
+  '<div class="actions"><button class="btn primary" data-act="addPerson">'+ic('plus',18)+'Add Person</button><button class="btn" data-act="addEntry">'+ic('plus',18)+'Add Entry</button>'+
+   '<button class="btn" data-act="reminders">'+ic('bell',18)+'Reminders'+(dc.n?' ('+dc.n+')':'')+'</button><button class="btn" data-act="calc">'+ic('calc',18)+'Calculator</button></div>'+
+  '<label class="search" for="dashQ">'+ic('search',20)+'<input id="dashQ" type="search" placeholder="Naam, mobile, category ya note se dhundhein" autocomplete="off"></label>'+
   '<div id="dashBody">'+recentBlock()+'</div>';
 }
 function recentBlock(){
-  var list=db.entries.slice().sort(cmpEntries).reverse().slice(0,8);
-  var ppl=db.people.length;
-  var h='<section class="sec"><div class="sechead"><h2>Recent len-den</h2>'+(db.entries.length?'<button class="link" data-act="tab" data-v="tx">Sab dekho</button>':'')+'</div>';
+  var list=vis().slice().sort(cmpEntries).reverse().slice(0,8);
+  var ppl=db.people.length,hc=hiddenCount();
+  var h='<section class="sec"><div class="sechead"><h2>Recent len-den</h2><span style="display:flex;gap:14px">'+(hc?'<button class="link" data-act="toggleHidden">'+(S.showHidden?'Hidden chhupao':'Hidden dikhao ('+hc+')')+'</button>':'')+(db.entries.length?'<button class="link" data-act="tab" data-v="tx">Sab dekho</button>':'')+'</span></div>';
   if(!list.length){
     h+='<div class="empty"><b>Abhi koi entry nahi hai</b>'+(ppl?'Pehli Jama ya Udhar entry add karein.':'Pehle kisi ko khata mein jodein, phir entry likhein.')+'<br><button class="btn primary" data-act="'+(ppl?'addEntry':'addPerson')+'">'+(ppl?'+ Add Entry':'+ Add Person')+'</button></div>';
   }else h+='<ul class="list">'+list.map(function(e){return '<li>'+txRow(e)+'</li>'}).join('')+'</ul>';
@@ -781,23 +946,43 @@ function recentBlock(){
 }
 function searchBlock(q){
   q=q.trim().toLowerCase();
-  var qd=q.replace(/\D/g,'');
+  var qd=q.replace(/\D/g,''),qn=q.replace(/[₹,\s]/g,'');
   var pp=db.people.filter(function(p){return p.name.toLowerCase().indexOf(q)>-1||p.cat.toLowerCase().indexOf(q)>-1||(qd&&String(p.phone||'').replace(/\D/g,'').indexOf(qd)>-1)});
-  var ee=db.entries.filter(function(e){
+  var ee=vis().filter(function(e){
     var p=person(e.pid);
-    return (e.note||'').toLowerCase().indexOf(q)>-1||(p&&p.name.toLowerCase().indexOf(q)>-1)||String(e.amount).indexOf(q.replace(/[₹,\s]/g,''))>-1&&q.replace(/[₹,\s]/g,'')!==''||(e.type==='jama'?'jama':'udhar')===q;
+    return (e.note||'').toLowerCase().indexOf(q)>-1||(e.ecat||'General').toLowerCase().indexOf(q)>-1||(p&&p.name.toLowerCase().indexOf(q)>-1)||(qd&&p&&String(p.phone||'').replace(/\D/g,'').indexOf(qd)>-1)||(qn!==''&&String(e.amount).indexOf(qn)>-1)||(e.type==='jama'?'jama':'udhar')===q;
   }).sort(cmpEntries).reverse().slice(0,30);
   var h='';
   h+='<section class="sec"><div class="sechead"><h2>People ('+pp.length+')</h2></div>'+(pp.length?'<div class="grid">'+pp.map(pcard).join('')+'</div>':'<div class="empty">Is naam ka koi person nahi mila.</div>')+'</section>';
-  h+='<section class="sec"><div class="sechead"><h2>Transactions ('+ee.length+')</h2></div>'+(ee.length?'<ul class="list">'+ee.map(function(e){return '<li>'+txRow(e)+'</li>'}).join('')+'</ul>':'<div class="empty">Koi transaction nahi mila.</div>')+'</section>';
+  h+='<section class="sec"><div class="sechead"><h2>Transactions ('+ee.length+')</h2></div>'+(ee.length?'<ul class="list">'+ee.map(function(e){return '<li>'+txRow(e,true)+'</li>'}).join('')+'</ul>':'<div class="empty">Koi transaction nahi mila.</div>')+'</section>';
   return h;
 }
-function txRow(e){
-  var p=person(e.pid);
-  var j=e.type==='jama';
-  return '<button class="row" data-act="person" data-id="'+esc(e.pid)+'">'+avatar(p,40)+
+function entryBadges(e){
+  var b='';
+  if(e.hidden)b+='<span class="bdg">Hidden</span>';
+  if(e.ecat&&e.ecat!=='General')b+='<span class="bdg">'+esc(e.ecat)+'</span>';
+  if(e.rec)b+='<span class="bdg green">Repeat · '+recLabel(e.rec)+'</span>';
+  else if(e.src)b+='<span class="bdg">Auto repeat</span>';
+  var d=dueState(e);
+  if(d)b+='<span class="bdg '+d.cls+'">'+d.txt+'</span>';
+  else if(e.type==='udhar'&&e.due&&e.paid)b+='<span class="bdg green">Due mil gaya</span>';
+  return b?'<div class="badges">'+b+'</div>':'';
+}
+function entryActions(e){
+  var id=esc(e.id),d=dueState(e);
+  return '<div class="mini">'+(e.bill?'<button class="bill" data-act="bill" data-id="'+id+'"><img src="'+esc(imgSrc(e.bill))+'" alt="">Bill</button>':'')+
+   '<button data-act="editEntry" data-id="'+id+'">Edit</button>'+
+   '<button data-act="hideEntry" data-id="'+id+'">'+(e.hidden?'Unhide':'Hide')+'</button>'+
+   (d?'<button data-act="paidEntry" data-id="'+id+'">Mila ✓</button>':'')+
+   '<button data-act="delEntry" data-id="'+id+'">Hatao</button></div>';
+}
+function txRow(e,actions){
+  var p=person(e.pid),j=e.type==='jama';
+  var main='<button class="row" data-act="person" data-id="'+esc(e.pid)+'">'+avatar(p,40)+
     '<span class="rm"><b>'+esc(p?p.name:'Unknown')+'</b><small>'+esc(e.note||(j?'Jama · Aapko mile':'Udhar · Aapne diye'))+' · '+esc(fmtDate(e.date))+(e.bill?' · Bill':'')+'</small></span>'+
     '<span class="amt '+(j?'pos':'neg')+'">'+(j?'+':'−')+fmt(e.amount)+'</span></button>';
+  var b=entryBadges(e);
+  return '<div class="txr'+(e.hidden?' faded':'')+'">'+main+(actions?'<div class="tact">'+b+entryActions(e)+'</div>':(b?'<div class="tact" style="padding-bottom:10px">'+b+'</div>':''))+'</div>';
 }
 function pcard(p){
   var b=bal(p.id),s=status(b);
@@ -827,16 +1012,27 @@ function peopleList(){
   if(!l.length)return '<div class="empty"><b>'+(db.people.length?'Koi person nahi mila':'Abhi koi khata nahi hai')+'</b>'+(db.people.length?'Search ya category badal kar dekhein.':'Dost, dukaan ya customer jodkar shuru karein.')+(db.people.length?'':'<br><button class="btn primary" data-act="addPerson">+ Add Person</button>')+'</div>';
   return '<div class="grid">'+l.map(pcard).join('')+'</div>';
 }
+function presetRange(v){
+  var t=today(),d=new Date();
+  if(v==='today')return [t,t];
+  if(v==='7')return [addDays(t,-6),t];
+  if(v==='month')return [iso(new Date(d.getFullYear(),d.getMonth(),1)),t];
+  if(v==='last')return [iso(new Date(d.getFullYear(),d.getMonth()-1,1)),iso(new Date(d.getFullYear(),d.getMonth(),0))];
+  if(v==='year')return [d.getFullYear()+'-01-01',t];
+  return ['',''];
+}
+function setPreset(v){var r=presetRange(v);S.tx.from=r[0];S.tx.to=r[1];render()}
 function filteredTx(){
   var f=S.tx,q=f.q.trim().toLowerCase();
-  var l=db.entries.filter(function(e){
+  var l=vis().filter(function(e){
     var p=person(e.pid);
     if(f.type!=='all'&&e.type!==f.type)return false;
     if(f.person!=='all'&&e.pid!==f.person)return false;
+    if(f.ecat!=='all'&&(e.ecat||'General')!==f.ecat)return false;
     if(f.from&&e.date<f.from)return false;
     if(f.to&&e.date>f.to)return false;
     if(q){
-      var hay=((e.note||'')+' '+(p?p.name:'')+' '+e.amount).toLowerCase();
+      var hay=((e.note||'')+' '+(p?p.name+' '+(p.phone||''):'')+' '+(e.ecat||'General')+' '+e.amount).toLowerCase();
       if(hay.indexOf(q)===-1)return false;
     }
     return true;
@@ -850,25 +1046,30 @@ function filteredTx(){
   return l;
 }
 function txView(){
-  var f=S.tx;
+  var f=S.tx,hc=hiddenCount();
   var opts='<option value="all">Sab log</option>'+db.people.map(function(p){return '<option value="'+esc(p.id)+'"'+(f.person===p.id?' selected':'')+'>'+esc(p.name)+'</option>'}).join('');
+  var eopts='<option value="all">Sab category</option>'+ECATS.map(function(c){return '<option'+(f.ecat===c?' selected':'')+'>'+c+'</option>'}).join('');
   var types=[['all','Sab'],['jama','Jama (Aaye)'],['udhar','Udhar (Gaye)']].map(function(t){return '<button data-act="txType" data-v="'+t[0]+'" class="'+(f.type===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('');
-  return banner()+'<div class="pagehead"><div><h1>Transactions</h1><p>Poora len-den ka itihaas</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="data">'+ic('data',18)+'Export</button><button class="btn primary" data-act="addEntry">'+ic('plus',18)+'Add Entry</button></div></div>'+
-   '<label class="search" for="txQ">'+ic('search',20)+'<input id="txQ" type="search" placeholder="Note, naam ya amount" autocomplete="off" value="'+esc(f.q)+'"></label>'+
-   '<div class="chips">'+types+'</div>'+
+  var hid=hc?'<button data-act="toggleHidden" class="'+(S.showHidden?'on':'')+'">Hidden ('+hc+')</button>':'';
+  var pre=[['today','Aaj'],['7','7 din'],['month','Is mahine'],['last','Pichla mahina'],['year','Is saal'],['all','Sab date']].map(function(x){var r=presetRange(x[0]);return '<button data-act="preset" data-v="'+x[0]+'" class="'+(r[0]===f.from&&r[1]===f.to?'on':'')+'">'+x[1]+'</button>'}).join('');
+  return banner()+'<div class="pagehead"><div><h1>Transactions</h1><p>Poora len-den ka itihaas</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="data">'+ic('data',18)+'Export</button><button class="btn" data-act="printTx">'+ic('print',18)+'PDF</button><button class="btn primary" data-act="addEntry">'+ic('plus',18)+'Add Entry</button></div></div>'+
+   '<label class="search" for="txQ">'+ic('search',20)+'<input id="txQ" type="search" placeholder="Note, naam, mobile, category ya amount" autocomplete="off" value="'+esc(f.q)+'"></label>'+
+   '<div class="chips">'+types+hid+'</div>'+
+   '<div class="chips" style="margin-top:0">'+pre+'</div>'+
    '<div class="filters">'+
     '<div class="field"><label for="txFrom">Date se</label><input class="inp" id="txFrom" type="date" value="'+esc(f.from)+'"></div>'+
     '<div class="field"><label for="txTo">Date tak</label><input class="inp" id="txTo" type="date" value="'+esc(f.to)+'"></div>'+
     '<div class="field"><label for="txPerson">Person</label><select class="inp" id="txPerson">'+opts+'</select></div>'+
+    '<div class="field"><label for="txEcat">Category</label><select class="inp" id="txEcat">'+eopts+'</select></div>'+
     '<div class="field"><label for="txSort">Sort</label><select class="inp" id="txSort"><option value="new"'+(f.sort==='new'?' selected':'')+'>Naya pehle</option><option value="old"'+(f.sort==='old'?' selected':'')+'>Purana pehle</option><option value="high"'+(f.sort==='high'?' selected':'')+'>Amount zyada</option><option value="low"'+(f.sort==='low'?' selected':'')+'>Amount kam</option></select></div>'+
    '</div><div id="txList">'+txList()+'</div>';
 }
 function txList(){
   var l=filteredTx(),g=0,u=0;
-  l.forEach(function(e){if(e.type==='jama')g+=e.amount;else u+=e.amount});
+  l.forEach(function(e){if(e.hidden)return;if(e.type==='jama')g+=e.amount;else u+=e.amount});
   var h='<div class="sumline"><span><b>'+l.length+'</b> entries</span><span>Jama <b class="pos">'+fmt(g)+'</b></span><span>Udhar <b class="neg">'+fmt(u)+'</b></span></div>';
   if(!l.length)return h+'<div class="empty"><b>Koi transaction nahi mila</b>Filter badal kar dekhein ya nayi entry add karein.</div>';
-  return h+'<ul class="list">'+l.map(function(e){return '<li>'+txRow(e)+'</li>'}).join('')+'</ul>';
+  return h+'<ul class="list">'+l.map(function(e){return '<li>'+txRow(e,true)+'</li>'}).join('')+'</ul>';
 }
 
 /* ---------- reports ---------- */
@@ -878,21 +1079,35 @@ function monthsBack(n){
   for(var i=n-1;i>=0;i--){var x=new Date(now.getFullYear(),now.getMonth()-i,1);out.push({key:x.getFullYear()+'-'+pad(x.getMonth()+1),label:x.toLocaleDateString('en-IN',{month:'short'}),g:0,u:0})}
   return out;
 }
-function barChart(){
-  var m=monthsBack(6);
-  db.entries.forEach(function(e){var k=e.date.slice(0,7);m.forEach(function(x){if(x.key===k){if(e.type==='jama')x.g+=e.amount;else x.u+=e.amount}})});
+function repBuckets(){
+  var out=[],now=new Date(),i,len=S.rep==='y'?4:7;
+  if(S.rep==='y'){for(i=4;i>=0;i--){var y=now.getFullYear()-i;out.push({key:''+y,label:''+y,full:''+y,g:0,u:0,n:0})}}
+  else{for(i=5;i>=0;i--){var x=new Date(now.getFullYear(),now.getMonth()-i,1);out.push({key:x.getFullYear()+'-'+pad(x.getMonth()+1),label:x.toLocaleDateString('en-IN',{month:'short'}),full:x.toLocaleDateString('en-IN',{month:'long',year:'numeric'}),g:0,u:0,n:0})}}
+  act().forEach(function(e){var k=e.date.slice(0,len);out.forEach(function(b){if(b.key===k){if(e.type==='jama')b.g+=e.amount;else b.u+=e.amount;b.n++}})});
+  return out;
+}
+function catBreak(m){
+  var len=m[0].key.length,lo=m[0].key,hi=m[m.length-1].key,map={};
+  act().forEach(function(e){
+    var k=e.date.slice(0,len);if(k<lo||k>hi)return;
+    var c=e.ecat||'General',o=map[c]||(map[c]={c:c,g:0,u:0});
+    if(e.type==='jama')o.g+=e.amount;else o.u+=e.amount;
+  });
+  return Object.keys(map).map(function(k){return map[k]}).sort(function(a,b){return (b.g+b.u)-(a.g+a.u)});
+}
+function barChart(m){
   var mx=niceMax(Math.max.apply(null,m.map(function(x){return Math.max(x.g,x.u)}).concat([0])));
   var W=400,H=230,l=42,r=6,t=12,b=28,iw=W-l-r,ih=H-t-b,gw=iw/m.length,bw=Math.min(22,gw/2-4);
   function y(v){return t+ih*(1-v/mx)}
-  var s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Pichle 6 mahine ka Jama aur Udhar">';
+  var s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+(S.rep==='y'?'Pichle 5 saal':'Pichle 6 mahine')+' ka Jama aur Udhar">';
   for(var i=0;i<=4;i++){
     var v=mx*i/4,yy=y(v);
     s+='<line x1="'+l+'" x2="'+(W-r)+'" y1="'+yy+'" y2="'+yy+'" style="stroke:var(--line)" stroke-width="1"/><text x="'+(l-6)+'" y="'+(yy+3.5)+'" text-anchor="end" font-size="10" style="fill:var(--muted)">'+fmtShort(v)+'</text>';
   }
   m.forEach(function(x,i){
     var cx=l+gw*i+gw/2;
-    s+='<rect x="'+(cx-bw-1.5)+'" y="'+y(x.g)+'" width="'+bw+'" height="'+Math.max(0,t+ih-y(x.g))+'" rx="3" style="fill:var(--green)"><title>'+x.label+' · Jama '+fmt(x.g)+'</title></rect>';
-    s+='<rect x="'+(cx+1.5)+'" y="'+y(x.u)+'" width="'+bw+'" height="'+Math.max(0,t+ih-y(x.u))+'" rx="3" style="fill:var(--red)"><title>'+x.label+' · Udhar '+fmt(x.u)+'</title></rect>';
+    s+='<rect x="'+(cx-bw-1.5)+'" y="'+y(x.g)+'" width="'+bw+'" height="'+Math.max(0,t+ih-y(x.g))+'" rx="3" style="fill:var(--green)"><title>'+x.full+' · Jama '+fmt(x.g)+'</title></rect>';
+    s+='<rect x="'+(cx+1.5)+'" y="'+y(x.u)+'" width="'+bw+'" height="'+Math.max(0,t+ih-y(x.u))+'" rx="3" style="fill:var(--red)"><title>'+x.full+' · Udhar '+fmt(x.u)+'</title></rect>';
     s+='<text x="'+cx+'" y="'+(H-9)+'" text-anchor="middle" font-size="11" style="fill:var(--muted)">'+x.label+'</text>';
   });
   return s+'</svg>';
@@ -908,7 +1123,7 @@ function donut(t){
   return s;
 }
 function repView(){
-  var t=totals();
+  var t=totals(),m=repBuckets(),cb=catBreak(m),yr=S.rep==='y';
   var cats=CATS.map(function(c){
     var n=0;db.people.forEach(function(p){if(p.cat===c)n+=bal(p.id)});return {c:c,n:n};
   });
@@ -917,11 +1132,22 @@ function repView(){
     var s=status(x.n);
     return '<div class="br"><span>'+x.c+'</span><span class="tr"><i style="width:'+Math.round(Math.abs(x.n)/mx*100)+'%;background:'+(x.n>0.004?'var(--green)':x.n<-0.004?'var(--red)':'var(--grey)')+'"></i></span><span class="num '+s.cls+'">'+(Math.abs(x.n)<0.005?'₹0':(x.n<0?'−':'')+fmt(x.n))+'</span></div>';
   }).join('');
+  var cmx=Math.max.apply(null,cb.map(function(x){return x.g+x.u}).concat([1]));
+  var ecatRows=cb.length?cb.map(function(x){
+    return '<div class="br"><span>'+esc(x.c)+'</span><span class="tr st"><i style="width:'+(x.g/cmx*100)+'%;background:var(--green)"></i><i style="width:'+(x.u/cmx*100)+'%;background:var(--red)"></i></span><span class="num" style="font-size:.74rem;text-align:right">'+(x.g?'<span class="pos">+'+fmtShort(x.g)+'</span> ':'')+(x.u?'<span class="neg">−'+fmtShort(x.u)+'</span>':'')+'</span></div>';
+  }).join(''):'<p class="muted">Is period mein koi entry nahi.</p>';
+  var rows=m.slice().reverse().map(function(x){
+    var d=Math.round((x.g-x.u)*100)/100;
+    return '<tr><td>'+esc(x.full)+'</td><td class="r pos">'+fmt(x.g)+'</td><td class="r neg">'+fmt(x.u)+'</td><td class="r '+(d>0.004?'pos':d<-0.004?'neg':'zero')+'">'+(d<0?'−':'')+fmt(d)+'</td></tr>';
+  }).join('');
   var top=sortedPeople().filter(function(p){return Math.abs(bal(p.id))>0.004}).slice(0,5);
-  return banner()+'<div class="pagehead"><div><h1>Reports / Summary</h1><p>Income vs Expense, yaani Jama vs Udhar</p></div><button class="btn" data-act="data">'+ic('data',18)+'Export / Backup</button></div>'+
-  '<div class="two-col"><section class="card"><h3>Pichle 6 mahine</h3><div class="legend"><span><i style="background:var(--green)"></i>Jama (Paise Aaye)</span><span><i style="background:var(--red)"></i>Udhar (Paise Gaye)</span></div>'+barChart()+'</section>'+
+  return banner()+'<div class="pagehead"><div><h1>Reports / Summary</h1><p>Income vs Expense, yaani Jama vs Udhar</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="printRep">'+ic('print',18)+'PDF</button><button class="btn" data-act="data">'+ic('data',18)+'Export / Backup</button></div></div>'+
+  '<div class="chips" style="margin-top:0"><button data-act="repMode" data-v="m" class="'+(yr?'':'on')+'">Monthly (6 mahine)</button><button data-act="repMode" data-v="y" class="'+(yr?'on':'')+'">Yearly (5 saal)</button></div>'+
+  '<div class="two-col"><section class="card"><h3>'+(yr?'Pichle 5 saal':'Pichle 6 mahine')+'</h3><div class="legend"><span><i style="background:var(--green)"></i>Jama (Paise Aaye)</span><span><i style="background:var(--red)"></i>Udhar (Paise Gaye)</span></div>'+barChart(m)+'</section>'+
   '<section class="card"><h3>Kul hissa</h3><div class="donutwrap" style="margin-top:10px">'+donut(t)+'<div><div class="legend" style="flex-direction:column;gap:8px"><span><i style="background:var(--green)"></i>Jama <b class="num pos">'+fmt(t.g)+'</b></span><span><i style="background:var(--red)"></i>Udhar <b class="num neg">'+fmt(t.u)+'</b></span></div></div></div></section></div>'+
-  '<div class="two-col"><section class="card"><h3>Category-wise baaki</h3><div class="bars">'+catRows+'</div></section>'+
+  '<div class="two-col"><section class="card"><h3>'+(yr?'Saal-wise':'Mahine-wise')+' hisab</h3><div style="overflow-x:auto"><table class="stbl"><thead><tr><th>Period</th><th class="r">Jama</th><th class="r">Udhar</th><th class="r">Aaye − Gaye</th></tr></thead><tbody>'+rows+'</tbody></table></div></section>'+
+  '<section class="card"><h3>Category-wise len-den</h3><p class="muted" style="margin:2px 0 8px;font-size:.82rem">'+(yr?'Pichle 5 saal':'Pichle 6 mahine')+' · <span class="pos">hara = Jama</span>, <span class="neg">laal = Udhar</span></p><div class="bars">'+ecatRows+'</div></section></div>'+
+  '<div class="two-col"><section class="card"><h3>Person category-wise baaki</h3><div class="bars">'+catRows+'</div></section>'+
   '<section class="card"><h3>Sabse zyada baaki</h3>'+(top.length?'<ul class="list" style="box-shadow:none;margin-top:8px;border-radius:0">'+top.map(function(p){var b=bal(p.id),s=status(b);return '<li><button class="row" style="padding-inline:0" data-act="person" data-id="'+esc(p.id)+'">'+avatar(p,36)+'<span class="rm"><b>'+esc(p.name)+'</b><small>'+s.txt+'</small></span><span class="amt '+s.cls+'">'+fmt(b)+'</span></button></li>'}).join('')+'</ul>':'<p class="muted">Sab settled hai.</p>')+'</section></div>';
 }
 
@@ -932,28 +1158,122 @@ function waLink(p,b){
   var msg='Namaste '+p.name+' ji, yeh ek chhota sa reminder hai. Hamare khate mein aapke '+fmt(b)+' baaki hain (aaj '+fmtDate(today()).replace('Aaj',new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}))+' tak). Jab suvidha ho, kripya bhej dijiye. Dhanyavaad!';
   return 'https://wa.me/'+d+'?text='+encodeURIComponent(msg);
 }
+function waDue(p,e){
+  var d=String(p.phone||'').replace(/\D/g,'');
+  if(d.length===10)d='91'+d;else if(d.length===11&&d[0]==='0')d='91'+d.slice(1);
+  if(d.length<10)return '';
+  var n=daysTo(e.due);
+  var msg='Namaste '+p.name+' ji, yeh ek chhota sa reminder hai. Aapke '+fmt(e.amount)+' ka payment '+fmtPlain(e.due)+(n<0?' ko due tha':' ko due hai')+(e.note?' ('+e.note+')':'')+'. Jab suvidha ho, kripya bhej dijiye. Dhanyavaad!';
+  return 'https://wa.me/'+d+'?text='+encodeURIComponent(msg);
+}
+function remindersModal(){
+  var l=dueList(99999);
+  var rows=l.map(function(e){
+    var p=person(e.pid),d=dueState(e),w=p?waDue(p,e):'';
+    return '<li class="erow"><span>'+avatar(p,40)+'</span><div class="em"><b>'+esc(p?p.name:'Unknown')+' · '+fmt(e.amount)+'</b><small>'+esc(e.note||'Udhar')+' · Due '+esc(fmtPlain(e.due))+'</small>'+
+      '<div class="badges"><span class="bdg '+d.cls+'">'+d.txt+'</span></div>'+
+      '<div class="mini">'+(w?'<a class="btn small" target="_blank" rel="noopener" href="'+w+'">'+ic('wa',14)+'WhatsApp</a>':'<button type="button" disabled>Mobile number nahi</button>')+
+      '<button data-act="paidRem" data-id="'+esc(e.id)+'">Mila ✓</button><button data-act="person" data-id="'+esc(e.pid)+'">Khata</button></div></div></li>';
+  }).join('');
+  openModal('<h2>Payment Reminders</h2>'+(l.length?'<p class="muted" style="margin:0;font-size:.86rem">Jin Udhar entries mein Due date daali hai aur paise abhi baaki hain.</p><ul class="list" style="box-shadow:none;border:1px solid var(--line)">'+rows+'</ul>':'<div class="empty"><b>Koi due payment nahi hai</b>Udhar entry mein Due date daalne par reminder yahan dikhega.</div>')+'<button class="btn" data-act="close" type="button">Band karein</button>',false);
+}
+function calcModal(){
+  var ex='';
+  var K=[['C','fn'],['⌫','fn'],['(','fn'],[')','fn'],['7',''],['8',''],['9',''],['÷','op'],['4',''],['5',''],['6',''],['×','op'],['1',''],['2',''],['3',''],['−','op'],['0',''],['.',''],['%','op'],['+','op']];
+  var o=openModal('<h2>Calculator</h2><div class="cdisp"><small id="cEx">&nbsp;</small><b class="num" id="cRes">0</b></div><div class="calc" id="cPad">'+K.map(function(k){return '<button type="button" class="'+k[1]+'" data-k="'+k[0]+'">'+k[0]+'</button>'}).join('')+'<button type="button" class="eq" data-k="=">=</button></div><button class="btn" data-act="close" type="button">Band karein</button>',false);
+  function show(){
+    var r=calcEval(ex);
+    $('#cEx',o).textContent=ex||'\u00a0';
+    $('#cRes',o).textContent=ex?(isNaN(r)?'…':nf8.format(r)):'0';
+  }
+  function press(k){
+    if(k==='C')ex='';
+    else if(k==='⌫')ex=ex.slice(0,-1);
+    else if(k==='='){var r=calcEval(ex);if(!isNaN(r))ex=nf8.format(r).replace(/,/g,'')}
+    else ex+=k;
+    show();
+  }
+  $('#cPad',o).addEventListener('click',function(e){var b=e.target.closest('button[data-k]');if(b)press(b.dataset.k)});
+  function onKey(e){
+    if(!document.body.contains(o)){document.removeEventListener('keydown',onKey);return}
+    var k=e.key;
+    if(/^[0-9.()+%]$/.test(k))press(k);
+    else if(k==='*')press('×');
+    else if(k==='/'){e.preventDefault();press('÷')}
+    else if(k==='-')press('−');
+    else if(k==='Enter'||k==='='){e.preventDefault();press('=')}
+    else if(k==='Backspace')press('⌫');
+    else if(k==='Delete'||k==='c'||k==='C')press('C');
+  }
+  document.addEventListener('keydown',onKey);
+}
+
+/* PDF: the page prints only #printArea, so "Save as PDF" in the print dialog gives a clean report */
+function ptbl(head,rows){
+  return '<table class="ptab"><thead><tr>'+head.map(function(h){return '<th'+(h[1]?' class="'+h[1]+'"':'')+'>'+esc(h[0])+'</th>'}).join('')+'</tr></thead><tbody>'+
+   rows.map(function(r){return '<tr>'+r.map(function(c,i){c=typeof c==='string'?[c,'']:c;var cl=((head[i]&&head[i][1])||'')+(c[1]?' '+c[1]:'');return '<td'+(cl?' class="'+cl+'"':'')+'>'+esc(c[0])+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table>';
+}
+function signed(e){return (e.type==='jama'?'+':'−')+fmt(e.amount)}
+function printDoc(title,sub,html){
+  var pa=$('#printArea');
+  if(!pa){pa=document.createElement('div');pa.id='printArea';document.body.appendChild(pa)}
+  pa.innerHTML='<div class="phd"><h1>Hisab Kitab</h1><div class="pt">'+esc(title)+'</div><div class="ps">'+esc(sub+' · '+fmtPlain(today())+(session&&session.email?' · '+session.email:''))+'</div></div>'+html;
+  setTimeout(function(){try{window.print()}catch(e){toast('Is device par print nahi khul paaya')}},80);
+}
+function printPerson(id){
+  var p=person(id);if(!p)return;
+  var asc=personEntries(id).filter(function(e){return !e.hidden}),run=0,b=bal(id),s=status(b);
+  var rows=asc.map(function(e){
+    run+=e.type==='udhar'?e.amount:-e.amount;run=Math.round(run*100)/100;
+    return [fmtPlain(e.date),(e.note||'')+(e.due&&e.type==='udhar'?' (Due '+fmtPlain(e.due)+')':''),e.ecat||'General',e.type==='jama'?'Jama':'Udhar',[signed(e),'r '+(e.type==='jama'?'pos':'neg')],[(run<0?'−':'')+fmt(run),'r']];
+  });
+  printDoc('Khata statement: '+p.name,(p.phone?p.phone+' · ':'')+p.cat,
+    '<p style="font-size:12pt;margin:0 0 6px">Baaki: <b class="'+s.cls+'">'+(Math.abs(b)<0.005?'₹0':fmt(b))+'</b> ('+esc(s.txt)+')</p>'+
+    (rows.length?ptbl([['Date'],['Note'],['Category'],['Type'],['Amount','r'],['Baaki','r']],rows):'<p>Koi entry nahi.</p>'));
+}
+function printTx(){
+  var l=filteredTx().filter(function(e){return !e.hidden}),g=0,u=0,f=S.tx;
+  l.forEach(function(e){if(e.type==='jama')g+=e.amount;else u+=e.amount});
+  var range=(f.from||f.to)?(f.from?fmtPlain(f.from):'shuru')+' se '+(f.to?fmtPlain(f.to):'aaj tak'):'Sab date';
+  var rows=l.map(function(e){var p=person(e.pid);return [fmtPlain(e.date),p?p.name:'',e.ecat||'General',e.note||'',e.type==='jama'?'Jama':'Udhar',[signed(e),'r '+(e.type==='jama'?'pos':'neg')]]});
+  printDoc('Transactions report',range,
+    '<p style="margin:0 0 6px">'+l.length+' entries · Jama <b class="pos">'+fmt(g)+'</b> · Udhar <b class="neg">'+fmt(u)+'</b></p>'+
+    (rows.length?ptbl([['Date'],['Person'],['Category'],['Note'],['Type'],['Amount','r']],rows):'<p>Koi entry nahi.</p>'));
+}
+function printRep(){
+  var t=totals(),m=repBuckets(),yr=S.rep==='y',cb=catBreak(m);
+  var mrows=m.slice().reverse().map(function(x){var d=Math.round((x.g-x.u)*100)/100;return [x.full,[fmt(x.g),'r pos'],[fmt(x.u),'r neg'],[(d<0?'−':'')+fmt(d),'r '+(d>0.004?'pos':d<-0.004?'neg':'')]]});
+  var crows=cb.map(function(x){return [x.c,[fmt(x.g),'r pos'],[fmt(x.u),'r neg']]});
+  var prow=sortedPeople().filter(function(p){return Math.abs(bal(p.id))>0.004}).map(function(p){var b=bal(p.id),s=status(b);return [p.name,p.phone||'',p.cat,s.txt,[fmt(b),'r '+s.cls]]});
+  printDoc((yr?'Yearly':'Monthly')+' report',yr?'Pichle 5 saal':'Pichle 6 mahine',
+    '<p style="margin:0 0 6px">Net balance: <b class="'+(t.net>=0?'pos':'neg')+'">'+(t.net<-0.004?'−':'')+fmt(t.net)+'</b> · Lena hai '+fmt(t.rec)+' · Dena hai '+fmt(t.pay)+'</p>'+
+    '<h3>'+(yr?'Saal-wise':'Mahine-wise')+' hisab</h3>'+ptbl([['Period'],['Jama','r'],['Udhar','r'],['Aaye − Gaye','r']],mrows)+
+    '<h3>Category-wise len-den</h3>'+(crows.length?ptbl([['Category'],['Jama','r'],['Udhar','r']],crows):'<p>Koi entry nahi.</p>')+
+    '<h3>Logon ka baaki hisab</h3>'+(prow.length?ptbl([['Naam'],['Mobile'],['Category'],['Status'],['Baaki','r']],prow):'<p>Sab settled hai.</p>'));
+}
+
 function personView(){
   var p=person(S.pid);
   if(!p){S.pid=null;return dashView()}
   var b=bal(p.id),s=status(b);
-  var asc=personEntries(p.id),run=0,map={};
-  asc.forEach(function(e){run+=e.type==='udhar'?e.amount:-e.amount;map[e.id]=Math.round(run*100)/100});
+  var asc=personEntries(p.id),run=0,map={},hid=0;
+  asc.forEach(function(e){if(e.hidden){hid++;return}run+=e.type==='udhar'?e.amount:-e.amount;map[e.id]=Math.round(run*100)/100});
   var wa;
   if(b>0.004)wa='<a class="btn small" style="color:var(--green)" target="_blank" rel="noopener" href="'+waLink(p,b)+'">'+ic('wa',16)+'Send WhatsApp Reminder</a>';
   else wa='<span class="btn small" aria-disabled="true">'+ic('wa',16)+(b<-0.004?'Aapko dena hai, reminder nahi':'Khata settled hai')+'</span>';
-  var rows=asc.slice().reverse().map(function(e){
+  var list=asc.filter(function(e){return S.showHidden||!e.hidden}).reverse();
+  var rows=list.map(function(e){
     var j=e.type==='jama';
-    return '<li class="erow"><span class="dot '+(j?'g':'r')+'">'+(j?'↓':'↑')+'</span><div class="em"><b>'+esc(e.note||(j?'Jama · Aapko mile':'Udhar · Aapne diye'))+'</b><small>'+esc(fmtDate(e.date))+' · '+(j?'Jama (You Got)':'Udhar (You Gave)')+'</small>'+
-      '<div class="mini">'+(e.bill?'<button class="bill" data-act="bill" data-id="'+esc(e.id)+'"><img src="'+esc(imgSrc(e.bill))+'" alt="">Bill</button>':'')+'<button data-act="editEntry" data-id="'+esc(e.id)+'">Edit</button><button data-act="delEntry" data-id="'+esc(e.id)+'">Hatao</button></div></div>'+
-      '<div class="ea"><div class="amt '+(j?'pos':'neg')+'">'+(j?'+':'−')+fmt(e.amount)+'</div><small>Baaki '+(map[e.id]<0?'−':'')+fmt(map[e.id])+'</small></div></li>';
+    return '<li class="erow'+(e.hidden?' faded':'')+'"><span class="dot '+(j?'g':'r')+'">'+(j?'↓':'↑')+'</span><div class="em"><b>'+esc(e.note||(j?'Jama · Aapko mile':'Udhar · Aapne diye'))+'</b><small>'+esc(fmtDate(e.date))+' · '+(j?'Jama (You Got)':'Udhar (You Gave)')+'</small>'+entryBadges(e)+entryActions(e)+'</div>'+
+      '<div class="ea"><div class="amt '+(j?'pos':'neg')+'">'+(j?'+':'−')+fmt(e.amount)+'</div>'+(e.hidden?'<small>Hisab mein nahi</small>':'<small>Baaki '+(map[e.id]<0?'−':'')+fmt(map[e.id])+'</small>')+'</div></li>';
   }).join('');
   return '<button class="back" data-act="back">'+ic('back',18)+'Wapas</button>'+
   '<section class="card phead">'+avatar(p,84)+'<h1>'+esc(p.name)+'</h1><div class="muted">'+esc(p.phone||'Number nahi diya')+' · '+esc(p.cat)+'</div>'+
    '<div class="big '+s.cls+'">'+(Math.abs(b)<0.005?'₹0':fmt(b))+'</div><div class="'+s.cls+'" style="font-weight:700">'+s.txt+'</div>'+
-   '<div class="tools">'+wa+'<button class="btn small" data-act="editPerson" data-id="'+esc(p.id)+'">Edit</button><button class="btn small danger" data-act="delPerson" data-id="'+esc(p.id)+'">Khata hatao</button></div></section>'+
+   '<div class="tools">'+wa+'<button class="btn small" data-act="printPerson" data-id="'+esc(p.id)+'">'+ic('print',16)+'PDF statement</button><button class="btn small" data-act="editPerson" data-id="'+esc(p.id)+'">Edit</button><button class="btn small danger" data-act="delPerson" data-id="'+esc(p.id)+'">Khata hatao</button></div></section>'+
   '<div class="two"><button class="btn green" data-act="addEntry" data-id="'+esc(p.id)+'" data-v="jama">Jama · Paise Mile</button><button class="btn red" data-act="addEntry" data-id="'+esc(p.id)+'" data-v="udhar">Udhar · Paise Diye</button></div>'+
-  '<div class="sechead" style="display:flex;justify-content:space-between;margin:6px 0 10px"><h2>Entries ('+asc.length+')</h2></div>'+
-  (asc.length?'<ul class="list">'+rows+'</ul>':'<div class="empty"><b>Is khata mein koi entry nahi</b>Upar se Jama ya Udhar add karein.</div>');
+  '<div class="sechead" style="display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 10px"><h2>Entries ('+(asc.length-hid)+')</h2>'+(hid?'<button class="link" data-act="toggleHidden">'+(S.showHidden?'Hidden chhupao':'Hidden dikhao ('+hid+')')+'</button>':'')+'</div>'+
+  (list.length?'<ul class="list">'+rows+'</ul>':'<div class="empty"><b>Is khata mein koi entry nahi</b>Upar se Jama ya Udhar add karein.</div>');
 }
 
 /* ---------- shell + render ---------- */
@@ -968,11 +1288,12 @@ var LOGO='<svg viewBox="0 0 48 48" aria-hidden="true">'+
   '<g fill="none" style="stroke:var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">'+
    '<path d="M20 15h13M20 20h13"/><path d="M21.5 15h5a4.5 4.5 0 0 1 0 9h-5"/><path d="M21.5 24l9 10"/></g></svg>';
 function buildShell(){
-  $('#side').innerHTML='<div class="brand"><span class="logo"></span><span class="bt">Hisab Kitab<small>Khata &amp; Ledger</small></span></div>'+TABS.map(function(t){return '<button class="nav" data-tab="'+t[0]+'">'+ic(t[1])+t[2]+'</button>'}).join('')+'<div class="sp"></div><button class="nav" id="sideLock" data-act="lockNow" hidden>'+ic('lock')+'Logout</button><button class="nav" data-act="data">'+ic('data')+'Settings / Backup</button>';
+  $('#side').innerHTML='<div class="brand"><span class="logo"></span><span class="bt">Hisab Kitab<small>Khata &amp; Ledger</small></span></div>'+TABS.map(function(t){return '<button class="nav" data-tab="'+t[0]+'">'+ic(t[1])+t[2]+'</button>'}).join('')+'<div class="sp"></div><button class="nav" data-act="reminders">'+ic('bell')+'Reminders</button><button class="nav" data-act="calc">'+ic('calc')+'Calculator</button><button class="nav" id="sideTheme" data-act="theme"></button><button class="nav" id="sideLock" data-act="lockNow" hidden>'+ic('lock')+'Logout</button><button class="nav" data-act="data">'+ic('data')+'Settings / Backup</button>';
   $('#tabbar').innerHTML=TABS.map(function(t){return '<button data-tab="'+t[0]+'">'+ic(t[1],22)+'<span>'+t[2]+'</span></button>'}).join('');
   $('#topData').innerHTML=ic('data',20);
   $('#topLock').innerHTML=ic('lock',20);
   $$('.logo').forEach(function(el){el.innerHTML=LOGO});
+  updThemeBtns();
 }
 function render(top){
   var sl=$('#sideLock'),tl=$('#topLock');if(sl)sl.hidden=!session;if(tl)tl.hidden=!session;
@@ -994,12 +1315,18 @@ function bindView(){
   if(tq){
     var up=function(){S.tx.q=tq.value;$('#txList').innerHTML=txList()};
     tq.addEventListener('input',up);
-    [['#txFrom','from'],['#txTo','to'],['#txPerson','person'],['#txSort','sort']].forEach(function(a){
+    [['#txFrom','from'],['#txTo','to'],['#txPerson','person'],['#txEcat','ecat'],['#txSort','sort']].forEach(function(a){
       var el=$(a[0]);el.addEventListener('change',function(){S.tx[a[1]]=el.value;$('#txList').innerHTML=txList()});
     });
   }
 }
 function go(tab){S.tab=tab;S.pid=null;render(true)}
+/* redraw, keeping whatever was typed in the dashboard search box */
+function refresh(){
+  var q=$('#dashQ'),v=q?q.value:'';
+  render();
+  if(v){var q2=$('#dashQ');if(q2){q2.value=v;$('#dashBody').innerHTML=searchBlock(v)}}
+}
 
 /* ---------- forms ---------- */
 function personForm(id){
@@ -1043,25 +1370,39 @@ function personForm(id){
 }
 function entryForm(opt){
   opt=opt||{};
-  var ed=opt.id?db.entries.filter(function(e){return e.id===opt.id})[0]:null;
-  var e0=ed||{pid:opt.pid||'',type:opt.type||'jama',amount:'',date:today(),note:'',bill:''};
+  var ed=opt.id?eById(opt.id):null;
+  var e0=ed||{pid:opt.pid||'',type:opt.type||'jama',amount:'',date:today(),note:'',bill:'',ecat:'General',due:'',paid:false,rec:''};
   if(!db.people.length){
     openModal('<h2>Pehle person jodein</h2><p class="muted" style="margin:0">Entry likhne ke liye kisi ka khata hona zaroori hai.</p><div class="btns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="addPerson">+ Add Person</button></div>',false);
     return;
   }
   var bill=e0.bill||'',billBlob=null;
   var popts=(e0.pid?'':'<option value="">Person chunein</option>')+sortedPeople().map(function(p){return '<option value="'+esc(p.id)+'"'+(p.id===e0.pid?' selected':'')+'>'+esc(p.name)+'</option>'}).join('');
+  var copts=ECATS.map(function(c){return '<option'+((e0.ecat||'General')===c?' selected':'')+'>'+c+'</option>'}).join('');
+  var recHtml=(ed&&ed.src)?'<p class="muted" style="margin:0;font-size:.82rem">Ye entry repeat se apne aap bani hai.</p>':
+    '<div class="field"><label for="efRec">Repeat (recurring)</label><select class="inp" id="efRec">'+[['','Repeat nahi'],['weekly','Har hafte'],['monthly','Har mahine'],['yearly','Har saal']].map(function(x){return '<option value="'+x[0]+'"'+((e0.rec||'')===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></div>';
   var o=openModal('<form id="ef" novalidate style="display:flex;flex-direction:column;gap:14px"><h2>'+(ed?'Entry edit karein':'Nayi Entry')+'</h2>'+
    '<div class="field"><label for="efPerson">Person</label><select class="inp" id="efPerson"'+(ed?' disabled':'')+'>'+popts+'</select></div>'+
    '<div class="seg"><input type="radio" name="efType" id="efJ" value="jama"'+(e0.type==='jama'?' checked':'')+'><label class="g" for="efJ">Jama<small>Paise Aaye (You Got)</small></label><input type="radio" name="efType" id="efU" value="udhar"'+(e0.type==='udhar'?' checked':'')+'><label class="r" for="efU">Udhar<small>Paise Gaye (You Gave)</small></label></div>'+
-   '<div class="field"><label for="efAmt">Amount (₹)</label><input class="inp num" id="efAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="'+esc(e0.amount)+'"></div>'+
+   '<div class="field"><label for="efAmt">Amount (₹)</label><input class="inp num" id="efAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0   (ya 500+250 likhein)" value="'+esc(e0.amount)+'"></div>'+
+   '<div class="field"><label for="efCat">Category</label><select class="inp" id="efCat">'+copts+'</select></div>'+
    '<div class="field"><label for="efDate">Date</label><input class="inp" id="efDate" type="date" value="'+esc(e0.date)+'"></div>'+
+   '<div id="efDueW"><div class="field"><label for="efDue">Due date (optional): paise kab wapas milne hain</label><input class="inp" id="efDue" type="date" value="'+esc(e0.due||'')+'"></div><label class="chk" id="efPaidW" style="margin-top:8px"><input type="checkbox" id="efPaid"'+(e0.paid?' checked':'')+'> Due payment mil gaya</label></div>'+
+   recHtml+
    '<div class="field"><label for="efNote">Note</label><textarea class="inp" id="efNote" placeholder="Jaise: Bike repair ke liye">'+esc(e0.note)+'</textarea></div>'+
    '<div class="field"><span class="lbl">Bill photo (optional)</span><div class="photopick"><span id="efPrev"></span><div class="stack"><label class="btn small" for="efGal">Gallery</label><label class="btn small" for="efCam">Camera</label><button type="button" class="btn small ghost" id="efRm">Hatao</button></div></div></div>'+
    '<input id="efGal" type="file" accept="image/*" hidden><input id="efCam" type="file" accept="image/*" capture="environment" hidden>'+
    '<div class="err" id="efErr"></div><div class="btns"><button type="button" class="btn" data-act="close">Cancel</button><button type="submit" class="btn primary">Save</button></div></form>');
   function prev(){$('#efPrev',o).innerHTML=bill?'<span class="av" style="--s:64px;border-radius:12px"><img src="'+esc(imgSrc(bill))+'" alt=""></span>':'<span class="muted" style="font-size:.84rem">Koi bill nahi</span>'}
   prev();
+  function dueSync(){$('#efDueW',o).hidden=!$('#efU',o).checked;$('#efPaidW',o).hidden=!$('#efDue',o).value}
+  dueSync();
+  $$('input[name=efType]',o).forEach(function(r){r.addEventListener('change',dueSync)});
+  $('#efDue',o).addEventListener('input',dueSync);
+  $('#efAmt',o).addEventListener('blur',function(){
+    var x=$('#efAmt',o),v=calcEval(x.value);
+    if(/[-+*\/()%\u00D7\u00F7\u2212]/.test(x.value.replace(/^\s*-/,''))&&v>0)x.value=String(+v.toFixed(2));
+  });
   $('#efRm',o).addEventListener('click',function(){bill='';billBlob=null;prev()});
   ['#efGal','#efCam'].forEach(function(sel){
     $(sel,o).addEventListener('change',function(ev){
@@ -1074,20 +1415,28 @@ function entryForm(opt){
     ev.preventDefault();
     var pid=ed?ed.pid:$('#efPerson',o).value;
     var type=$('input[name=efType]:checked',o).value;
-    var amt=parseFloat($('#efAmt',o).value);
+    var amt=calcEval($('#efAmt',o).value);
     var date=$('#efDate',o).value;
     var note=$('#efNote',o).value.trim();
+    var ecat=$('#efCat',o).value;
+    var due=type==='udhar'?$('#efDue',o).value:'';
+    var paid=!!due&&$('#efPaid',o).checked;
+    var recEl=$('#efRec',o),rec=recEl?recEl.value:'';
     var err=$('#efErr',o);
     if(!pid){err.textContent='Pehle person chunein.';return}
-    if(!(amt>0)){err.textContent='Amount 0 se zyada hona chahiye.';return}
+    if(!(amt>0)){err.textContent='Amount sahi likhein (0 se zyada). Jaise 1500 ya 500+250.';return}
     if(!date){err.textContent='Date chunein.';return}
+    if(due&&due<date){err.textContent='Due date, entry ki date se pehle nahi ho sakti.';return}
     amt=Math.round(amt*100)/100;
     $('#ef button[type=submit]',o).disabled=true;
     finalizePhoto(bill,billBlob).then(function(bl){
-      var obj;
-      if(ed){ed.type=type;ed.amount=amt;ed.date=date;ed.note=note;ed.bill=bl;obj=ed;toast('Entry update ho gayi')}
-      else{obj={id:uid(),pid:pid,type:type,amount:amt,date:date,note:note,bill:bl,ts:Date.now()};db.entries.push(obj);toast(type==='jama'?'Jama entry save ho gayi':'Udhar entry save ho gayi')}
-      persist('entries',obj);closeModal();render();
+      var obj,msg;
+      if(ed){ed.type=type;ed.amount=amt;ed.date=date;ed.note=note;ed.bill=bl;ed.ecat=ecat;ed.due=due;ed.paid=paid;if(recEl)ed.rec=rec;obj=ed;msg='Entry update ho gayi'}
+      else{obj={id:uid(),pid:pid,type:type,amount:amt,date:date,note:note,bill:bl,ecat:ecat,due:due,paid:paid,rec:rec,recN:0,ts:Date.now()};db.entries.push(obj);msg=type==='jama'?'Jama entry save ho gayi':'Udhar entry save ho gayi'}
+      persist('entries',obj);
+      var made=obj.rec?runRecurring():0;
+      if(made)msg+=' · '+made+' repeat entry bhi ban gayi';
+      closeModal();refresh();toast(msg);
     });
   });
 }
@@ -1095,15 +1444,16 @@ function entryForm(opt){
 /* ---------- export / backup ---------- */
 function csvCell(v){var s=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
 function buildCSV(){
-  var rows=[['Date','Person','Mobile','Category','Type','Amount (INR)','Note']];
+  var rows=[['Date','Person','Mobile','Person Category','Entry Category','Type','Amount (INR)','Due Date','Due Status','Repeat','Hidden','Note']];
   db.entries.slice().sort(cmpEntries).forEach(function(e){
     var p=person(e.pid)||{};
-    rows.push([e.date,p.name||'',p.phone||'',p.cat||'',e.type==='jama'?'Jama (You Got)':'Udhar (You Gave)',e.amount,e.note||'']);
+    var ds=e.type==='udhar'&&e.due?(e.paid?'Mil gaya':daysTo(e.due)<0?'Overdue':'Pending'):'';
+    rows.push([e.date,p.name||'',p.phone||'',p.cat||'',e.ecat||'General',e.type==='jama'?'Jama (You Got)':'Udhar (You Gave)',e.amount,e.due||'',ds,recLabel(e.rec)||(e.src?'Auto repeat':''),e.hidden?'Yes':'',e.note||'']);
   });
   return rows.map(function(r){return r.map(csvCell).join(',')}).join('\n');
 }
 function buildJSON(){
-  return JSON.stringify({app:'hisab-kitab',version:1,exported:today(),people:db.people,entries:db.entries,demo:!!db.demo});
+  return JSON.stringify({app:'hisab-kitab',version:2,exported:today(),people:db.people,entries:db.entries,demo:!!db.demo});
 }
 function copyText(ta){
   var txt=ta.value;
@@ -1111,11 +1461,11 @@ function copyText(ta){
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast('Copy ho gaya')},fb)}else fb();
 }
 function dataModal(){
-  var o=openModal('<h2>Settings aur Backup</h2><div class="note" style="margin:0">'+'Data aapke account mein online save hota hai. Doosre phone par isi email aur password se login karein. Backup (JSON) alag se bhi rakhna achha hai.'+'</div>'+lockSection()+'<div class="divider"><h3>Export</h3></div>'+
+  var o=openModal('<h2>Settings aur Backup</h2><div class="note" style="margin:0">'+'Data aapke account mein online save hota hai. Doosre phone par isi email aur password se login karein. Backup (JSON) alag se bhi rakhna achha hai.'+'</div>'+lockSection()+themeSection()+'<div class="divider"><h3>Export</h3></div>'+
    '<p class="muted" style="margin:0;font-size:.88rem">File download karein, ya text copy karke Excel / Google Sheets mein paste karein.</p>'+
    '<div class="chips" style="margin:0"><button id="dxCsv" class="on" type="button">CSV (Excel)</button><button id="dxJson" type="button">Backup (JSON)</button></div>'+
    '<textarea class="inp out" id="dxOut" readonly aria-label="Export text"></textarea>'+
-   '<button class="btn primary" id="dxDl" type="button">File download karein</button><button class="btn" id="dxCopy" type="button">Text copy karein</button>'+
+   '<button class="btn primary" id="dxDl" type="button">File download karein</button><button class="btn" id="dxCopy" type="button">Text copy karein</button><button class="btn" data-act="printRep" type="button">PDF report (Print / Save as PDF)</button>'+
    '<div class="divider"><h3>Backup se restore</h3><div class="field" style="margin-top:8px"><label for="dxFile">JSON file chunein</label><input class="inp" id="dxFile" type="file" accept=".json,.txt,application/json" style="padding-top:9px"></div><div class="field" style="margin-top:10px"><label for="dxPaste">Ya backup text paste karein</label><textarea class="inp" id="dxPaste" placeholder="{&quot;app&quot;:&quot;hisab-kitab&quot;,…}"></textarea></div><div class="err" id="dxErr"></div><button class="btn" id="dxRestore" type="button" style="width:100%">Restore karein</button></div>'+
    '<div class="divider"><h3>Reset</h3><p class="muted" style="margin:4px 0 10px;font-size:.88rem">Saare log aur entries hamesha ke liye hat jaayenge. Pehle backup le lein.</p><button class="btn danger" id="dxReset" type="button" style="width:100%">Sab data reset karein</button></div>'+
    '<button class="btn" data-act="close" type="button">Band karein</button>',false);
@@ -1144,7 +1494,7 @@ function dataModal(){
     if(!obj||!Array.isArray(obj.people)||!Array.isArray(obj.entries)){err.textContent='Backup mein people aur entries nahi mile.';return}
     var people=obj.people.filter(function(p){return p&&p.id&&p.name}).map(function(p){return {id:String(p.id),name:String(p.name),phone:String(p.phone||''),cat:CATS.indexOf(p.cat)>-1?p.cat:'Others',photo:okImg(p.photo)?p.photo:'',created:p.created||Date.now(),demo:!!p.demo}});
     var ids={};people.forEach(function(p){ids[p.id]=1});
-    var entries=obj.entries.filter(function(e){return e&&ids[e.pid]&&(e.type==='jama'||e.type==='udhar')&&e.amount>0&&/^\d{4}-\d{2}-\d{2}$/.test(e.date)}).map(function(e){return {id:String(e.id||uid()),pid:e.pid,type:e.type,amount:+e.amount,date:e.date,note:String(e.note||''),bill:okImg(e.bill)?e.bill:'',ts:e.ts||Date.now(),demo:!!e.demo}});
+    var entries=obj.entries.filter(function(e){return e&&ids[e.pid]&&(e.type==='jama'||e.type==='udhar')&&e.amount>0&&/^\d{4}-\d{2}-\d{2}$/.test(e.date)}).map(function(e){return {id:String(e.id||uid()),pid:e.pid,type:e.type,amount:+e.amount,date:e.date,note:String(e.note||''),bill:okImg(e.bill)?e.bill:'',ts:e.ts||Date.now(),demo:!!e.demo,ecat:ECATS.indexOf(e.ecat)>-1?e.ecat:'General',due:/^\d{4}-\d{2}-\d{2}$/.test(e.due||'')?e.due:'',paid:!!e.paid,rec:(e.rec==='weekly'||e.rec==='monthly'||e.rec==='yearly')?e.rec:'',recN:+e.recN||0,src:e.src?String(e.src):'',hidden:!!e.hidden}});
     confirmBox('Backup restore karein?',people.length+' log aur '+entries.length+' entries mil gayi. Abhi ka saara data replace ho jayega.','Haan, restore karo',function(){
       replaceAll(people,entries,!!obj.demo);S.pid=null;render(true);toast('Backup restore ho gaya');
     });
@@ -1181,7 +1531,7 @@ document.addEventListener('click',function(ev){
   else if(a==='delEntry'){
     var en=db.entries.filter(function(x){return x.id===id})[0];if(!en)return;
     confirmBox('Entry hatayein?',(en.type==='jama'?'Jama ':'Udhar ')+fmt(en.amount)+' ki ye entry hamesha ke liye hat jayegi.','Haan, hatao',function(){
-      db.entries=db.entries.filter(function(x){return x.id!==id});removeDoc('entries',[id]);render();toast('Entry hat gayi');
+      db.entries=db.entries.filter(function(x){return x.id!==id});removeDoc('entries',[id]);refresh();toast('Entry hat gayi');
     });
   }
   else if(a==='delPerson'){
@@ -1191,6 +1541,29 @@ document.addEventListener('click',function(ev){
       var eids=db.entries.filter(function(x){return x.pid===id}).map(function(x){return x.id});db.people=db.people.filter(function(x){return x.id!==id});db.entries=db.entries.filter(function(x){return x.pid!==id});S.pid=null;removeDoc('entries',eids);removeDoc('people',[id]);render(true);toast('Khata hat gaya');
     });
   }
+  else if(a==='toggleHidden'){S.showHidden=!S.showHidden;refresh()}
+  else if(a==='hideEntry'){
+    var he=eById(id);if(!he)return;
+    he.hidden=!he.hidden;persist('entries',he);refresh();
+    toast(he.hidden?'Entry hide ho gayi. Ye ab hisab mein nahi judegi.':'Entry wapas hisab mein aa gayi');
+  }
+  else if(a==='paidEntry'){
+    var pe=eById(id);if(!pe)return;
+    pe.paid=true;persist('entries',pe);refresh();toast('Due payment mil gaya mark ho gaya');
+  }
+  else if(a==='paidRem'){
+    var pr=eById(id);if(!pr)return;
+    pr.paid=true;persist('entries',pr);refresh();remindersModal();toast('Due payment mil gaya mark ho gaya');
+  }
+  else if(a==='reminders'){remindersModal()}
+  else if(a==='calc'){calcModal()}
+  else if(a==='theme'){toggleTheme()}
+  else if(a==='themeSet'){setTheme(v);$$('[data-act=themeSet]').forEach(function(b){b.classList.toggle('on',b.dataset.v===v)})}
+  else if(a==='repMode'){S.rep=v;render()}
+  else if(a==='preset'){setPreset(v)}
+  else if(a==='printPerson'){printPerson(id)}
+  else if(a==='printTx'){printTx()}
+  else if(a==='printRep'){printRep()}
   else if(a==='clearDemo'){
     confirmBox('Example data hatayein?','Sirf example log aur unki entries hatengi. Aapke apne jode hue log rahenge.','Haan, hatao',function(){
       var gone={};db.people.forEach(function(p){if(p.demo)gone[p.id]=1});
@@ -1202,9 +1575,11 @@ document.addEventListener('click',function(ev){
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal()});
 
+applyTheme();
 buildShell();
 load();
 render();
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',updThemeBtns)}catch(e){}
 loadSession();
 loadQueue();
 try{['hisabkitab.lock','hk.trust'].forEach(function(k){localStorage.removeItem(k)});sessionStorage.removeItem('hk.sess')}catch(e){}
